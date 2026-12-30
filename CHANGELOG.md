@@ -78,3 +78,14 @@
 ### Part 13: Descriptions with real flowers
 - In Nature, Higanbana and Mosaic, the descriptions at the bottom show the real lotus, spider lily or crystal. You see how it opens with every marked day and turns golden at day 4.
 - Sync: a week whose lines were all deleted, each on a different device, now disappears instead of staying empty.
+### Part 14: Cherry, backup, iPhone and Mac
+- A sixth theme, Cherry. Settings lets you choose its background and its flowers, in any pair.
+- Backgrounds: Cherry Rain, The Painted Garden, Peace at the Lake, The Petal Raft and Night of Lanterns. Paint blooms, lanterns light up, petals slide aside, and koi dart away from a click.
+- Flowers: Eightfold (the usual one), Ink and Water, Coral Heart and Moonlit.
+- Settings can save all notes to a file and load them again. Loading joins the notes and deletes nothing. This is also the way to move notes from the website to the PC, the Mac or the phone.
+- Notes: select text across several lines with the mouse, with Shift and the arrows, or with Ctrl+A twice. Then delete, copy, colour, make bold, move in or turn into a list. On a phone, a new button gives two handles to pull and a small bar.
+- Lines copied in the notes keep their kind and colour when you paste them.
+- Three new icons to choose from in Settings, any time: One Week, Cherry Star and Red Spider Lily. The browser tab, the Windows and Mac icons and the Android home screen follow it.
+- iPhone and iPad: put the website on the Home Screen and it works as an app of its own.
+- A Mac version: START-HERE.command makes the app.
+- The gallery, where new themes are tried, is now part of the project.

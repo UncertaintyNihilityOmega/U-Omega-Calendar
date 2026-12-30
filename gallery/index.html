@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UΩ Calendar - choose a theme</title>
-<!-- Open by double-click. index.html?set=lily-mix, mosaic-mix, lily or mosaic -->
+<!-- Open by double-click. index.html?set=cherry, lily-mix, mosaic-mix, lily or mosaic -->
 <style>
   :root { --panel: rgba(16, 13, 20, .84); --edge: rgba(255, 255, 255, .14); --ink: #f3eef6; --soft: #bdb4c6; --on: rgba(255, 255, 255, .15); --mark: #ffd75e; --love: #ff6b86; --bar: 72px; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
@@ -84,6 +84,7 @@
 
 <div id="ui">
   <nav id="sets" class="seg panel" aria-label="Theme">
+    <a href="?set=cherry" data-set="cherry">Cherry</a>
     <a href="?set=lily-mix" data-set="lily-mix">Higanbana mixes</a>
     <a href="?set=mosaic-mix" data-set="mosaic-mix">Mosaic mixes</a>
     <a href="?set=lily" data-set="lily">First 20 lily</a>
@@ -128,17 +129,18 @@
 
 <script src="../app/js/font.js"></script>
 <script src="../app/js/engine.js"></script>
-<script>window.UO_backs = [];</script>
+<script>window.UO_backs = []; if (location.protocol === 'file:') document.write('<script src="pictures.js"><\/script>'); // made by pictures.mjs</script>
 <script src="../app/js/steam.js"></script>
 <script src="../app/js/blooms.js"></script>
+<script src="../app/js/nature.js"></script><script src="../app/js/cherry-backs.js"></script><script src="../app/js/cherry.js"></script><script src="cherry-crest.js"></script>
 <script src="lily-flower.js"></script>
 <script>
 'use strict';
 (function () {
   const $ = id => document.getElementById(id);
-  const NAMES = { 'lily-mix': 'Higanbana mixes', 'mosaic-mix': 'Mosaic mixes', lily: 'Spider lily', mosaic: 'Mosaic' };
-  let setKey = new URLSearchParams(location.search).get('set') || 'lily-mix';
-  if (!/^[\w-]+(\/[\w-]+)*$/.test(setKey)) setKey = 'lily-mix'; // only a file beside this page
+  const NAMES = { cherry: 'Cherry', 'lily-mix': 'Higanbana mixes', 'mosaic-mix': 'Mosaic mixes', lily: 'Spider lily', mosaic: 'Mosaic' };
+  let setKey = new URLSearchParams(location.search).get('set') || 'cherry';
+  if (!/^[\w-]+(\/[\w-]+)*$/.test(setKey)) setKey = 'cherry'; // only a file beside this page
   const file = setKey + '.js';
 
   let set, lists = [], mode = 0, label = '', baseTheme = null, stageOn = false;

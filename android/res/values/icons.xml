@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- made by tools/make-icon.mjs -->
+<resources>
+    <color name="icon_week">#0b1a4c</color>
+    <color name="icon_sakura">#5a1531</color>
+    <color name="icon_lily">#1c060b</color>
+</resources>

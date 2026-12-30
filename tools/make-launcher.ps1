@@ -1,7 +1,10 @@
-# Makes "UΩ Calendar.lnk" in the project folder. With -Everywhere also on the Desktop and in the Start menu.
+# Makes "UΩ Calendar.lnk" in the project folder. With -Everywhere also on the Desktop and in the Start menu. With -Existing only where it is already
+# (server.mjs does that when another icon is chosen in Settings). The icon is the one chosen in Settings.
 # START-HERE.vbs runs this. Run it again if the folder is moved or renamed.
-param([switch]$Everywhere)
+param([switch]$Everywhere, [switch]$Existing, [string]$Icon)
 $root = Split-Path $PSScriptRoot -Parent
+if (-not $Icon) { try { $Icon = (Get-Content -LiteralPath "$root\notes\settings.json" -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).icon } catch { } }
+if ($Icon -notin 'week', 'sakura', 'lily') { $Icon = 'week' }
 $name = "U$([char]0x03A9) Calendar"
 $exe = "$env:SystemRoot\System32\wscript.exe"
 # The usual WScript.Shell object cannot write the Omega sign in a path, so this uses the Unicode shell interface.
@@ -28,9 +31,9 @@ public static class UoLink {
   }
 }
 '@
-$places = @($root); if ($Everywhere) { $places += [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs') }
+$places = @($root); if ($Everywhere -or $Existing) { $places += [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs') }
 foreach ($place in $places) {
-  $file = Join-Path $place "$name.lnk"
-  [UoLink]::Save($file, $exe, "`"$(Join-Path $root 'app\launch.vbs')`"", $root, (Join-Path $root 'app\icon.ico'), $name)
+  $file = Join-Path $place "$name.lnk"; if ($Existing -and -not (Test-Path -LiteralPath $file)) { continue }
+  [UoLink]::Save($file, $exe, "`"$(Join-Path $root 'app\launch.vbs')`"", $root, (Join-Path $root "app\icons\$Icon.ico"), $name)
   [UoLink]::Read($file)
 }

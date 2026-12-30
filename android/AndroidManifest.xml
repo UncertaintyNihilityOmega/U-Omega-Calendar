@@ -8,14 +8,28 @@
     <!-- only for updating this app itself, and only after the user has turned it on -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
-    <application android:allowBackup="false" android:icon="@mipmap/icon" android:label="@string/app_name" android:theme="@style/Night" android:usesCleartextTraffic="false">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|density|fontScale|layoutDirection|locale">
+    <application android:allowBackup="false" android:icon="@mipmap/icon_week" android:label="@string/app_name" android:theme="@style/Night" android:usesCleartextTraffic="false">
+        <activity android:name=".App" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboard|keyboardHidden|density|fontScale|layoutDirection|locale" />
+        <!-- the icon on the home screen: one of these is on, chosen in Settings. The first keeps the name the app always had, so an icon already on a home screen stays there -->
+        <activity-alias android:name=".MainActivity" android:targetActivity=".App" android:exported="true" android:enabled="true" android:icon="@mipmap/icon_week" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".Icon_sakura" android:targetActivity=".App" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_sakura" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_lily" android:targetActivity=".App" android:exported="true" android:enabled="false" android:icon="@mipmap/icon_lily" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <receiver android:name=".UpdateResult" android:exported="false" />
         <receiver android:name=".NewDay" android:exported="false">
             <intent-filter>

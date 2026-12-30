@@ -42,13 +42,14 @@ export function makeWifi({ dir, port, host = '0.0.0.0', lock, unlock, changed })
     udp = dgram.createSocket({ type: 'udp4', reuseAddr: true }).on('error', e => { fail(e); try { udp?.close(); } catch {} udp = null; }); // "where is my PC?": answered only when the question proves the code
     const u = udp; u.on('message', (m, from) => { if (!keys || m.length !== 51 || m.toString('latin1', 0, 3) !== 'UO?' || !near(from.address)) return; const n = m.subarray(3, 19); if (!same(m.subarray(19), mac(keys.find, 'ask', n))) return; const p = Buffer.alloc(2); p.writeUInt16BE(port); u.send(Buffer.concat([Buffer.from('UO!'), mac(keys.find, 'here', n, p), p]), from.port, from.address, () => {}); }); u.bind(port, host);
   }
+  let refused = false; // the Mac Keychain said no: the code is still there, so it must not be replaced by a new one
   const make = async () => { const c = Array.from(crypto.randomBytes(16), b => SIGNS[b & 31]).join(''), locked = await lock(c); fs.mkdirSync(path.dirname(keyFile), { recursive: true }); fs.writeFileSync(keyFile, locked, { mode: 0o600 }); code = c; keys = codeKeys(c); };
-  const loaded = (async () => { let t; try { t = fs.readFileSync(keyFile, 'utf8'); } catch { return; } try { code = await unlock(t); keys = codeKeys(code); listen(); } catch { code = null; } })();
+  const load = async () => { refused = false; let t; try { t = fs.readFileSync(keyFile, 'utf8'); } catch { return; } try { code = await unlock(t); keys = codeKeys(code); listen(); } catch (e) { code = null; if (e.keychain) { refused = true; error = e.message; } } }, loaded = load();
   const status = async () => { await loaded; return { ready: true, connected: !!code, code: code || '', error, seen }; };
   return {
     status, async call(q) { await loaded; return code ? call(q) : { status: 401, body: '' }; },
-    async connect() { await loaded; if (!code) { fs.rmSync(store, { recursive: true, force: true }); await make(); listen(); } return status(); },
+    async connect() { await loaded; if (!code && refused) { await load(); if (refused) throw new Error(error); } if (!code) { fs.rmSync(store, { recursive: true, force: true }); await make(); listen(); } return status(); },
     async renew() { await loaded; if (!code) return status(); fs.rmSync(store, { recursive: true, force: true }); await make(); seen = 0; return status(); }, // phones with the old code are locked out
-    async disconnect() { await loaded; shut(); code = keys = null; seen = 0; error = ''; fs.rmSync(keyFile, { force: true }); fs.rmSync(store, { recursive: true, force: true }); return {}; },
+    async disconnect() { await loaded; shut(); code = keys = null; seen = 0; error = ''; refused = false; fs.rmSync(keyFile, { force: true }); fs.rmSync(store, { recursive: true, force: true }); return {}; },
   };
 }

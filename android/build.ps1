@@ -1,4 +1,4 @@
-﻿# Builds download\U-Omega-Calendar.apk without Android Studio.
+# Builds download\U-Omega-Calendar.apk without Android Studio.
 #   .\build.ps1            build the app and show the SHA-1 that Google asks for
 #   .\build.ps1 -Install   build it and install it on a phone connected by USB
 #   .\build.ps1 -Tools D   use the tools in folder D
@@ -23,8 +23,8 @@ foreach ($d in @(
 }
 $java = "$Tools\jdk\bin\java.exe"; $keytool = "$Tools\jdk\bin\keytool.exe"; $bt = "$Tools\build-tools"; $android = "$Tools\platform\android.jar"
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
-New-Item -ItemType Directory -Force "$out\classes", "$out\assets\app\js", "$out\assets\app\css", "$out\assets\app\fonts", "$out\assets\app\soon", "$repo\download" | Out-Null
-Copy-Item "$repo\app\index.html", "$repo\app\sky.webp", "$repo\app\leaves.webp", "$repo\app\icon.png", "$repo\app\icon-192.png" "$out\assets\app"; foreach ($d in 'js', 'css', 'fonts', 'soon') { Copy-Item "$repo\app\$d\*" "$out\assets\app\$d" }
+New-Item -ItemType Directory -Force "$out\classes", "$out\assets\app\js", "$out\assets\app\css", "$out\assets\app\fonts", "$out\assets\app\soon", "$out\assets\app\icons", "$repo\download" | Out-Null
+Copy-Item "$repo\app\index.html", "$repo\app\sky.webp", "$repo\app\leaves.webp", "$repo\app\cherry*.webp", "$repo\app\icon.png", "$repo\app\icon-192.png" "$out\assets\app"; foreach ($d in 'js', 'css', 'fonts', 'soon') { Copy-Item "$repo\app\$d\*" "$out\assets\app\$d" }; Copy-Item "$repo\app\icons\week.png", "$repo\app\icons\sakura.png", "$repo\app\icons\lily.png" "$out\assets\app\icons"
 
 # year, month, day, hour and ten minutes: every build is newer than the one before
 $now = Get-Date; $code = $now.ToString('yyMMddHH') + [Math]::Floor($now.Minute / 10)

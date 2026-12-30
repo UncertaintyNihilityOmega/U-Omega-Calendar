@@ -75,7 +75,7 @@
 
   // ---------- themes ----------
   // bar: the colour around the page. back: which background of UO_backs (none = the starry sky). gears or bloom: what the weeks are. tail: what follows the pointer.
-  // choice: what the user can choose in Settings while this theme is on: a background or a week shape, saved under key; the first is the usual one.
+  // choices: what the user can choose in Settings while this theme is on: a background, a week shape or both, each saved under its key; the first is the usual one.
   // ring: how far days 1 to 4 stand from the middle (4.94 if missing). ray: where the marks of days 5 to 7 begin and end. today: the circle around this week. clear: how far month names stay from a week.
   const THEMES = [{
     id: 'starry-night', name: 'Starry Night', bar: '#050b22', tail: 'star', ray: [6.25, 8], today: [10, 9], clear: 6.44, starSize: 3.9,
@@ -97,21 +97,28 @@
     star: { edge: '#5a2a08', gold: '#f0a524', light: '#fff0a8', core: '#ffffff' }, text: '#fffbe6',
   }, {
     id: 'higanbana', name: 'Higanbana', bar: '#08040a', tail: 'lily', veil: 'rgba(0,0,0,.12)', back: 'below', bloom: 'lily', ring: 3.05, ray: [7.7, 8.9], today: [9.9, 9.7], clear: 8.6, starSize: 1.75,
-    choice: { of: 'back', key: 'higanbana', label: 'Background', list: ['below', 'thread', 'torn', 'plates', 'shore'] },
+    choices: [{ of: 'back', key: 'higanbana', label: 'Background', list: ['below', 'thread', 'torn', 'plates', 'shore'] }],
     odd: '#ff8d80', even: '#ffe0d2', first: '#d9b8ff', firstHalo: '#160824', firstGlow: '#9a5cf0', done: '#ffd75e', doneGlow: '#ffb92e', halo: '#0c0206',
     disc: ['#2a0a12', '#120408'], firstDisc: ['#3a2050', '#150a28'], litDisc: ['#fff0b3', '#e79a1c'],
     letter: { fill: '#fff0e8', odd: '#8a1420', even: '#cf4a36', title: '#a51c28' }, letterDark: '#080104',
     star: { edge: '#2b0a07', gold: '#e8a52a', light: '#ffe28a', core: '#fffdf2' }, text: '#ffe9e0',
   }, {
     id: 'mosaic', name: 'Mosaic', bar: '#04080f', tail: 'shard', veil: 'rgba(0,0,0,.12)', back: 'mosaic', bloom: 'crown', ring: 6.05, ray: [7.25, 8.6], today: [9.7, 9.6], clear: 8, starSize: 1.9,
-    choice: { of: 'bloom', key: 'mosaic', label: 'Crystals', list: ['crown', 'opal-tiles', 'ball', 'hyper'] },
+    choices: [{ of: 'bloom', key: 'mosaic', label: 'Crystals', list: ['crown', 'opal-tiles', 'ball', 'hyper'] }],
     odd: '#5fb4e6', even: '#dcf6ff', first: '#ff9ee6', firstHalo: '#1c0622', firstGlow: '#e05cd0', done: '#ffd75e', doneGlow: '#ffb02e', halo: '#050912',
     disc: ['#0c2a3c', '#040a14'], firstDisc: ['#3a2050', '#150a28'], litDisc: ['#fff0b3', '#e79a1c'],
     letter: { fill: '#fff6df', odd: '#14607e', even: '#2fa9bd', title: '#1d7f9c' }, letterDark: '#03070f',
     star: { edge: '#1c1206', gold: '#e8a52a', light: '#ffe28a', core: '#fffdf2' }, text: '#e6f6ff',
+  }, {
+    id: 'cherry', name: 'Cherry', bar: '#3a0f20', tail: 'sakura', veil: 'rgba(70,10,30,.05)', back: 'rain', bloom: 'yae', ring: 6.05, ray: [7.25, 8.6], today: [9.7, 9.6], clear: 8.8, starSize: 1.9,
+    choices: [{ of: 'back', key: 'cherry', label: 'Background', list: ['rain', 'brush', 'peace', 'raft', 'night'] }, { of: 'bloom', key: 'blossom', label: 'Flowers', list: ['yae', 'somei', 'coral', 'moonlit'] }],
+    odd: '#e0446e', even: '#ffd3dc', first: '#d9b0ff', firstHalo: '#2a1157', firstGlow: '#9a5cf0', done: '#ffdc3e', doneGlow: '#ff9f1c', halo: '#4a0f26',
+    disc: ['#7a2340', '#3a0f20'], firstDisc: ['#4a2590', '#150a38'], litDisc: ['#fff0b3', '#e79a1c'],
+    letter: { fill: '#fffaf4', odd: '#a82450', even: '#d9527c', title: '#a82450' }, letterDark: '#3a0a1c',
+    star: { edge: '#5a2a08', gold: '#f0a524', light: '#fff0a8', core: '#ffffff' }, text: '#fff6f2',
   }];
   /** which background ('back') or week shape ('bloom') a theme shows: the user's choice from its list, or its usual one */
-  const chosen = (T, of, S = {}) => T.choice?.of === of && T.choice.list.includes(S[T.choice.key]) ? S[T.choice.key] : T[of];
+  const chosen = (T, of, S = {}) => { const c = T.choices?.find(c => c.of === of); return c?.list.includes(S[c.key]) ? S[c.key] : T[of]; };
 
   // ---------- lettering ----------
   function lettering(font, str, cap) { // -> one path per word and the width. Some graphics drivers lose the fill of one very long path

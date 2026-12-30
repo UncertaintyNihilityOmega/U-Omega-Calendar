@@ -8,13 +8,19 @@ open its notes, with to-dos, lists, headings, toggles and coloured text.
 
 **On Android:** download the [app](https://uncertaintynihilityomega.github.io/U-Omega-Calendar/download/U-Omega-Calendar.apk)
 (also in Settings on the website). It can show today's calendar on your lock screen. Android asks you to allow the
-installation, because the app is not from the Play Store. On other phones, open the link above and choose "Add to Home
-screen": after the first visit it also opens without internet.
+installation, because the app is not from the Play Store.
 
-**On a PC, with your notes as files:** download the
+**On an iPhone or iPad:** open the link above in Safari, tap Share, then "Add to Home Screen", and open the calendar from
+there. It also works without internet. [More about the iPhone](docs/iphone.md)
+
+**On a Windows PC, with your notes as files:** download the
 [repository](https://github.com/UncertaintyNihilityOmega/U-Omega-Calendar/archive/refs/heads/main.zip), unzip it, and
 double-click `START-HERE`. It puts a UΩ Calendar icon on your Desktop and in the Start menu. If
 [Node.js](https://nodejs.org) (free, 18 or newer) is missing, it offers to open its website.
+
+**On a Mac:** the same download, then right-click `START-HERE.command` and choose Open. [Step by step](docs/mac.md)
+
+The iPhone and Mac versions are new and not yet tried on many devices.
 
 ![The calendar for 2027](docs/calendar.png)
 
@@ -34,7 +40,9 @@ double-click `START-HERE`. It puts a UΩ Calendar icon on your Desktop and in th
 | Mouse wheel or pinch | zooms, in the calendar and in the notes (with Ctrl) |
 | Move to the top of the screen | brings back the top bar: title, year, theme, settings |
 | Drag the ⋮⋮ beside a line | moves it, with everything inside it. Sideways changes how deep it sits |
+| Drag over several lines, or Shift and the arrows | selects them together: delete, copy, make bold, colour, turn into a list. On a phone, use the button with three lines and a plus |
 | Click the ⋮⋮ | turn into another kind, move, duplicate, delete |
+| Settings, Icon | another icon for the browser tab, the PC, the Mac and the Android home screen. On an iPhone, choose it before you add the calendar to the Home Screen |
 | Ctrl+S | saves at once (notes also save by themselves) |
 | Type `/` in the notes | shows every kind of block |
 | Type `#`, `-`, `1.`, `[]`, `>` or `"` and a space | heading, bullet, number, to-do, toggle, quote |
@@ -50,9 +58,12 @@ the internet. [How both work and how to set them up](docs/google-drive-setup.md)
 
 | Opened from | Notes are saved in |
 |---|---|
-| The website | that browser, on that device. Clearing the browser's site data deletes them |
+| The website | that browser, on that device. Clearing the browser's site data deletes them, so save them to a file now and then |
 | `server.mjs` on a PC | `notes/<year>.json`, one file for each year. Git ignores this folder |
 | The Android app | its private folder, one file for each year. Uninstalling the app deletes them |
+
+Settings has **Save notes to a file** and **Load notes from a file**. That is a backup, and the way to move notes from the
+website to the PC, the Mac or the phone. Loading joins the notes and deletes nothing. The file is not encrypted.
 
 ## State
 
@@ -63,9 +74,12 @@ the internet. [How both work and how to set them up](docs/google-drive-setup.md)
 | Website, installable, works offline | complete |
 | Android app with today's calendar on the lock screen | first version, not yet tried on many phones |
 | Google Drive sync between the PC and the Android app | first version, needs a [one-time setup](docs/google-drive-setup.md) |
+| Notes to a file and back | complete |
+| iPhone and iPad, as an app on the Home Screen | first version, not yet tried on a real one |
+| Mac | first version, not yet tried on a real one |
 | Home Wi-Fi sync between the PC and the Android app | first version, no setup |
 | The Android app updates by itself | a switch in its Settings, off until you turn it on |
-| Themes | Starry Night, Steampunk, Nature, Higanbana and Mosaic. Higanbana has five backgrounds and Mosaic four crystals, chosen in Settings |
+| Themes | Starry Night, Steampunk, Nature, Higanbana, Mosaic and Cherry. Higanbana has five backgrounds, Mosaic four crystals, and Cherry five backgrounds and four flowers, chosen in Settings |
 
 What changed: [CHANGELOG.md](CHANGELOG.md). Build queue: [ROADMAP.md](ROADMAP.md).
 
@@ -80,6 +94,7 @@ Requirements: Node 22+ and Chrome or Edge; Python 3 with `fonttools` for the fon
 | `node tools/test.mjs` | engine self-test: dates, positions, labels and note filing for every year |
 | `node tools/apptest.mjs` | uses the real app in a hidden browser: mouse, touch, keyboard, files, website, offline, sync |
 | `node tools/synctest.mjs` | the rules of the sync: many devices writing at once, accidents, encryption |
+| `node tools/mactest.mjs` | the Mac version, with a pretend Mac |
 | `node tools/wifitest.mjs` | the Wi-Fi door of the PC app, with a pretend phone: wrong codes, changed and repeated messages |
 | `android/build.ps1` | builds the Android app without Android Studio |
 | `node tools/render.mjs 2027` | prints the calendar of a year to PDF |
@@ -87,6 +102,7 @@ Requirements: Node 22+ and Chrome or Edge; Python 3 with `fonttools` for the fon
 | `node tools/make-sky.mjs` | paints the sky picture |
 | `node tools/make-icon.mjs` | draws the icons |
 | `START-HERE.vbs`, `tools/make-launcher.ps1` | make the Windows icons that open the app |
+| `START-HERE.command`, `tools/make-launcher.sh` | make the Mac app that opens it |
 
 ## Repository
 
@@ -98,6 +114,7 @@ Requirements: Node 22+ and Chrome or Edge; Python 3 with `fonttools` for the fon
 | `fonts/` | the 20 fonts drawn for this project, with a [sheet](fonts/font-sheet.pdf) showing them all |
 | `docs/u-omega-calendar.pdf` | the calendar as a page to print |
 | `tools/` | tests and generators |
+| [`gallery/`](https://uncertaintynihilityomega.github.io/U-Omega-Calendar/gallery/) | a page for trying new themes and views before they go into the app |
 | `ORGANIZER.md`, `ROADMAP.md` | how the project is run |
 
 ## Thanks

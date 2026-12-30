@@ -23,11 +23,11 @@ import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 /** The calendar page in a window of its own. The page comes from inside the app; no other page can ever be opened here. */
-public final class MainActivity extends Activity {
+public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net"; // reserved by Google for pages inside apps
-    private static final int ACCOUNT = 1, PICTURE = 2, ALLOW = 3; static volatile boolean visible;
+    private static final int ACCOUNT = 1, PICTURE = 2, ALLOW = 3, SAVE = 4, OPEN = 5; static volatile boolean visible;
     private final ExecutorService work = Executors.newCachedThreadPool();
-    private WebView web; private int waiting;
+    private WebView web; private int waiting; private String text; // text: the backup until the user has said where to keep it
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state); web = new WebView(this); web.setBackgroundColor(0xff050b22); web.setOverScrollMode(WebView.OVER_SCROLL_NEVER); setContentView(web);
@@ -79,6 +79,13 @@ public final class MainActivity extends Activity {
             case "update.off": Update.prefs(this).edit().putBoolean("on", false).apply(); Update.clean(this); answer(id, true, "true"); break;
             case "update.check": Update.check(this, true); answer(id, true, Update.state(this).toString()); break;
             case "update.now": Update.prefs(this).edit().putInt("tries", 0).apply(); Update.install(this, true); answer(id, true, "true"); break;
+            case "icon": { // another icon on the home screen: the new one is turned on before the others go
+                String want = a.getString("id"); java.util.List<String> all = java.util.Arrays.asList("week", "sakura", "lily"); if (!all.contains(want)) throw new IOException("unknown icon"); android.content.pm.PackageManager p = getPackageManager();
+                java.util.function.BiConsumer<String, Integer> set = (i, on) -> p.setComponentEnabledSetting(new android.content.ComponentName(this, "io.github.uncertaintynihilityomega.calendar." + (i.equals("week") ? "MainActivity" : "Icon_" + i)), on, android.content.pm.PackageManager.DONT_KILL_APP);
+                set.accept(want, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED); for (String i : all) if (!i.equals(want)) set.accept(i, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED); answer(id, true, "true"); break;
+            }
+            case "backup.save": text = a.getString("text"); runOnUiThread(() -> { waiting = id; startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, a.optString("name")), SAVE); }); break;
+            case "backup.open": runOnUiThread(() -> { waiting = id; startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), OPEN); }); break;
             case "lock.on": runOnUiThread(() -> lockOn(id)); break;
             case "lock.picture": Lock.save(this, a.getInt("year"), Base64.decode(a.getString("picture"), Base64.DEFAULT), a.getJSONObject("days").toString()); answer(id, true, "true"); break;
             case "lock.show": Lock.choose(this, a.optInt("fixed"), a.optInt("first"), a.optBoolean("ring", true)); answer(id, true, String.valueOf(Lock.show(this))); break;
@@ -100,8 +107,12 @@ public final class MainActivity extends Activity {
         int id = waiting; if (id == 0) return; waiting = 0; boolean good = result == RESULT_OK && data != null;
         if (request == ALLOW) { boolean yes = Update.allowed(this); if (!yes) Update.prefs(this).edit().putBoolean("on", false).apply(); answer(id, true, String.valueOf(yes)); }
         if (request == PICTURE) { if (good && data.getData() != null) lockReady(id, data.getData()); else answer(id, true, "false"); }
+        if (request == SAVE || request == OPEN) { Uri u = good ? data.getData() : null; String t = text; text = null; if (u == null) answer(id, true, "null"); else work.execute(() -> { try { if (request == SAVE) { keep(u, t); answer(id, true, "true"); } else answer(id, true, JSONObject.quote(fetch(u))); } catch (Exception e) { android.util.Log.w("UOCalendar", e); answer(id, false, JSONObject.quote(request == SAVE ? "The file could not be written" : "The file could not be read")); } }); }
         if (request == ACCOUNT) { String name = good ? data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME) : null; if (name == null) answer(id, false, JSONObject.quote("No account was chosen")); else Drive.allow(this, name, e -> answer(id, e == null, e == null ? "true" : JSONObject.quote(e))); }
     }
+
+    private void keep(Uri u, String t) throws IOException { if (t == null) throw new IOException("nothing to save"); try (java.io.OutputStream out = getContentResolver().openOutputStream(u, "wt")) { if (out == null) throw new IOException("no file"); out.write(t.getBytes(java.nio.charset.StandardCharsets.UTF_8)); } }
+    private String fetch(Uri u) throws IOException { java.io.InputStream in = getContentResolver().openInputStream(u); if (in == null) throw new IOException("no file"); try (java.io.InputStream i = in) { java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(); byte[] b = new byte[16384]; for (int n; (n = i.read(b)) > 0; ) { out.write(b, 0, n); if (out.size() > 50000000) throw new IOException("too large"); } return new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8); } }
 
     @Override protected void onResume() { super.onResume(); visible = true; web.onResume(); work.execute(() -> { try { Update.check(this, false); if (Update.prefs(this).getBoolean("ask", false)) Update.install(this, true); } catch (Exception e) { android.util.Log.i("UOCalendar", "update: " + e); } }); if (Lock.outOfDate(this)) work.execute(() -> { try { Lock.newDay(this); } catch (Exception e) { android.util.Log.w("UOCalendar", e); } }); }
     @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }

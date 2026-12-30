@@ -1,5 +1,6 @@
 // Takes pictures of a page in a hidden Chrome. Only one runs at a time on this computer: the others wait in line (weak laptop).
 // node gallery/shot.mjs "<url or path?query>" "<steps>" [WIDTHxHEIGHT]
+// STRICT=1: like a real double-click, without the right to read picture files
 // steps, separated by ; : go <url> | wait <ms> | until <js> | move x y | sweep x1 y1 x2 y2 <ms> | down x y | up | js <code> | shot <file.png> | clip x y w h <file.png> | fps
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const [, , first, steps, size = '1366x768'] = process.argv, wait = ms => new Promise(r => setTimeout(r, ms)), [W, H] = size.split('x').map(Number);
@@ -9,7 +10,7 @@ const url = u => { if (/^\w+:\/\//.test(u)) return u; const [f, q] = u.split('?'
 if (keep) fs.mkdirSync(keep, { recursive: true }); let ch, code = 0;
 try {
   const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => fs.existsSync(p));
-  ch = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--allow-file-access-from-files', `--user-data-dir=${tmp}`, `--window-size=${W},${H}`, '--no-first-run', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  ch = spawn(exe, ['--headless=new', '--remote-debugging-port=0', ...(process.env.STRICT ? [] : ['--allow-file-access-from-files']), `--user-data-dir=${tmp}`, `--window-size=${W},${H}`, '--no-first-run', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const base = await new Promise(r => { let t = ''; ch.stderr.on('data', d => { t += d; const m = t.match(/ws:\/\/[^/]+/); if (m) r(m[0].replace('ws', 'http')); }); }), tab = (await (await fetch(base + '/json')).json()).find(t => t.type === 'page'), ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });
   let id = 0; const calls = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { calls.get(m.id)(m.result || m.error); calls.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') { console.log('PAGE ERROR', m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); code = 1; } else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'log', 'warning'].includes(m.params.type)) console.log('page:', m.params.args.map(a => a.value ?? a.description).join(' ').slice(0, 1500)); };
   const cdp = (method, params = {}) => new Promise(r => { calls.set(++id, r); ws.send(JSON.stringify({ id, method, params })); }), js = async x => { const r = await cdp('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
