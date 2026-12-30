@@ -83,7 +83,7 @@ Requirements: Node 22+ and Chrome or Edge; Python 3 with `fonttools` for the fon
 | `app/` | the app: `js/engine.js` (years, positions, drawing), `js/sky.js` (the sky, moving the picture `sky.webp`), `js/editor.js` (notes), `js/store.js` (saving), `js/app.js` (everything you touch) |
 | `server.mjs` | the small local server for the PC |
 | `fonts/` | the 20 fonts drawn for this project, with a [sheet](fonts/font-sheet.pdf) showing them all |
-| `Inspiration/u-omega-calendar.pdf` | the calendar as a page to print |
+| `docs/u-omega-calendar.pdf` | the calendar as a page to print |
 | `tools/` | tests and generators |
 | `ORGANIZER.md`, `ROADMAP.md` | how the project is run |
 

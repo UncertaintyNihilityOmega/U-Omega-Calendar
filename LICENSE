@@ -8,7 +8,7 @@ The work is under two licences:
 
 1. Content: Creative Commons Attribution 4.0 International (CC BY 4.0)
    Pictures, icons, the calendar PDF, the fonts and the texts: docs/, fonts/, app/fonts/, app/*.png, app/icon.ico,
-   Inspiration/u-omega-calendar.pdf and the *.md files.
+   docs/u-omega-calendar.pdf and the *.md files.
    Full licence: https://creativecommons.org/licenses/by/4.0/legalcode
 
 2. Code: MIT License

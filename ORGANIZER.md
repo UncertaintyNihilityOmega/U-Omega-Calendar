@@ -25,7 +25,7 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - Changelog versions are written like `0.1v Part 1`.
 
 ## Files
-- `Inspiration/`: the user's references, and `u-omega-calendar.pdf`, the look.
+- `Inspiration/`: the user's references. Never on GitHub. `docs/u-omega-calendar.pdf` is the look.
 - `fonts/font-sheet.pdf`, `fonts/ttf/`: the 20 fonts. They are drawn by `tools/make-fonts.mjs`, not copied from any font.
 - `app/js/engine.js`: dates, ring positions, SVG drawing for any year. `app/js/sky.js`: the moving background.
 - `app/js/app.js`: calendar view, top bar, flight to a week, notes view. `editor.js`: the block editor. `store.js`: saving.
