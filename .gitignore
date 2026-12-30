@@ -3,6 +3,9 @@ notes/
 tools/.build/
 # reference pictures made by other people
 Inspiration/
+# the gallery is on GitHub, the pictures it takes are not
+gallery/shots/
+gallery/*.png
 *.lnk
 node_modules/
 # Android: downloaded tools, and the private key that signs the app

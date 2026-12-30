@@ -20,6 +20,7 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - Fourth theme: Higanbana, red spider lilies from above. Five backgrounds, a choice in Settings: The Field Below (the usual one), The Stitched Field, Torn Like Glass, The Shattered River, The Other Shore (2026-12-30, from 20 ideas and then 10 hybrids).
 - Fifth theme: Mosaic, crystals over glass shards. Four crystals, a choice in Settings: Crown of Four (the usual one), Opal Mosaic, Diamond Sun, Hyper Opal (2026-12-30, chosen the same way).
 - Loading a theme: the slow part is the graphics driver translating a background, seconds the first time and almost nothing later. So a small picture (`app/soon/`) shows first, and `warmUp()` in `app.js` prepares the other backgrounds while nothing else happens. After changing a background, run `node tools/make-soon.mjs`.
+- A new theme needs: an entry in `THEMES`, its colours and pointers in `app.css`, a kind of tail in `tail.js`, its scripts in `index.html` and `sw.js`, small pictures from `make-soon.mjs`, and tests. The descriptions must show the real week as it changes with the marked days.
 - A choice that belongs to one theme is visible in Settings only while that theme is on (`choice` in `THEMES`).
 - Titles and months use font 2, Looking Glass (chosen 2026-12-30), with a border and an interior.
 - Opening notes turns the calendar 120 degrees, so the view ends behind the week. The angle is a setting.
@@ -46,7 +47,7 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - `app/js/engine.js`: dates, ring positions, SVG drawing for any year. `app/js/sky.js`: the moving background of Starry Night.
 - `app/js/gears.js`: draws the turning weeks; `UO.train` in `engine.js` says how they mesh. `app/js/steam.js`: runs the Steampunk background and remembers the hand (heat, trace, wind, water). `app/js/steam-backs.js`: the background.
 - `app/js/blooms.js`: draws weeks that are flowers or crystals; its first lines say how to add one. `app/js/nature.js`: the background and the lotus of Nature. `app/leaves.webp` is painted by `tools/make-leaves.mjs`. `app/js/higanbana.js`: its five backgrounds and the spider lily. `app/js/mosaic.js`: its background and four crystals.
-- `Inspiration/gallery/`: the page for choosing new themes (the first 20 and the 10 hybrids of each, also the ones not chosen), and `shot.mjs`, which takes pictures of any page. Not on GitHub.
+- `gallery/`: the place to try new ideas and views before they go into the app. `index.html` shows every option of a set (the first 20 and the 10 hybrids of Higanbana and Mosaic, also the ones not chosen), `bench.html` shows one, `sample.js` is the smallest working set, `shot.mjs` takes pictures of any page. On GitHub, without its pictures (`gallery/shots/` and `gallery/*.png`).
 - `app/js/app.js`: calendar view, top bar, flight to a week, notes view. `editor.js`: the block editor. `store.js`: saving.
 - `app/js/sync.js`: joining (base, mine, theirs), encryption, Drive files. The rules are in `docs/google-drive-setup.md`. `drive.mjs` (PC) and `Drive.java` (Android) only add the key to a request; the page never sees it.
 - `wifi.mjs` (PC) and `Wifi.java` (Android): home Wi-Fi sync. The PC keeps the encrypted copy in `notes/.sync/wifi/`. Port 47290: UDP to be found, TCP to talk. Both files must change together, and `tools/pretend-phone.mjs` with them.
@@ -60,7 +61,7 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 
 ## Commands
 - `node tools/test.mjs`: engine self-test. Run it after every engine or font change.
-- `node tools/apptest.mjs [folder for pictures]`: drives the real app in a hidden Chrome with its own temporary notes. Run it after every app change.
+- `node tools/apptest.mjs [folder for pictures]`: drives the real app in a hidden Chrome with its own temporary notes. Run it after every app change. On this laptop run one part at a time, with only one hidden browser open: `node gallery/queue.mjs tools/apptest.mjs gallery/shots/app <part>` waits for its turn.
 - `node tools/synctest.mjs`: rules of the sync with pretend devices. Run it after every change to `sync.js`.
 - `node tools/wifitest.mjs`: the Wi-Fi door with a pretend phone. Run it after every change to `wifi.mjs`.
 - `android/build.ps1 [-Tools <folder>] [-Install]`: builds `download/U-Omega-Calendar.apk`. Run it after every app change, before a push.
