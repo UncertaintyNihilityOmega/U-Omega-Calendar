@@ -1,4 +1,5 @@
-// Sync with Google Drive. Every device keeps its own complete notes; Drive only holds an encrypted copy to compare with.
+// Sync, in one of two ways: through Google Drive, or directly with the user's own PC on the home Wi-Fi. Every device keeps its
+// own complete notes; Drive (or the PC's little store) only holds an encrypted copy to compare with.
 //  - Each year is one file in the hidden folder that Google gives this app. Nothing readable ever leaves the device.
 //  - Every device remembers the last copies it agreed on (its "bases"). Comparing base, own notes and Drive's copy shows who
 //    changed what, so changes from both sides are joined, line by line. A line changed on both sides is kept twice.
@@ -80,10 +81,14 @@
     };
   }
 
+  function homeFiles(call) { // the PC's own store, see wifi.mjs
+    const go = async x => { const r = await call(x); if (r.status === 0) throw new Offline(r.body || 'Your PC was not found'); if (r.status === 401) throw Object.assign(new Error('Please connect again'), { signedOut: true }); if (r.status !== 200) throw new Error(`Your PC answered ${r.status}`); return r.body; };
+    return { list: async () => JSON.parse(await go({ op: 'list' })), get: id => go({ op: 'get', id }), put: (id, year, text) => go({ op: 'put', id, year, text }), del: id => go({ op: 'del', id }) };
+  }
+
   // ---------- one round ----------
   // store: years() fresh(y) backup(y) apply(y, joined) saved() loadSync() saveSync(state)
-  function engine({ call, store, code, held = () => false }) {
-    const drive = files(call);
+  function engine({ call, drive = files(call), store, code, held = () => false }) {
     async function round() {
       const st = { years: {}, ...await store.loadSync() }, all = await drive.list(), years = [...new Set([...all.map(f => f.year), ...await store.years()])].sort(), locked = []; let changed = false;
       for (const y of years) {
@@ -111,31 +116,44 @@
   }
 
   // ---------- in the app ----------
-  function start(store, link, { held, show, refresh }) {
-    const code = codec(box), run = engine({ call: x => link.call(x), store, code, held }), S = { phase: 'off', at: 0, msg: '', locked: [] }; let timer = 0, busy = null, again = false;
+  const plain = t => String(t).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[1I]/g, 'L'), wifiKey = c => passKey('uomega-wifi|' + plain(c)); // the code is 80 random bits, so it needs no password beside it
+  function start(store, links, { held, show, refresh }) {
+    const S = { way: 'drive', phase: 'off', at: 0, msg: '', locked: [], code: '', seen: 0 }, way = { drive: files(x => links.drive.call(x)), wifi: homeFiles(x => links.wifi.call(x)) }, drive = Object.fromEntries(['list', 'get', 'put', 'del'].map(k => [k, (...a) => way[S.way][k](...a)]));
+    const code = codec(box), run = engine({ drive, store, code, held }); let timer = 0, busy = null, again = false, used = null, linking = false;
     const tell = o => { Object.assign(S, o); show(S); };
-    async function look() { const l = await link.status(); if (!l.ready) tell({ phase: 'setup' }); else if (!l.connected) tell({ phase: 'off', msg: l.error || '' }); else if (!await box.get()) tell({ phase: 'password' }); else return true; return false; }
+    async function look() {
+      const w = await links.wifi.status(); if (w.connected && w.code && w.code !== used) { await box.set(await wifiKey(w.code)); used = w.code; } // on the PC the code is always at hand
+      if (w.connected && await box.get()) { tell({ way: 'wifi', code: w.code || '', seen: w.seen || 0, note: w.error || '' }); return true; }
+      S.way = 'drive'; S.code = ''; const l = await links.drive.status(); if (!l.ready) tell({ phase: 'setup' }); else if (!l.connected) tell({ phase: 'off', msg: l.error || '' }); else if (!await box.get()) tell({ phase: 'password' }); else return true; return false;
+    }
     function sync() { // one at a time, also across windows
-      clearTimeout(timer); if (busy) { again = true; return busy; }
+      if (linking) return; clearTimeout(timer); if (busy) { again = true; return busy; }
       return busy = (async () => {
         try {
           if (!await look()) return; tell({ phase: 'busy' }); const job = () => run.round(), r = navigator.locks ? await navigator.locks.request('uomega-sync', { ifAvailable: true }, l => l ? job() : { later: true }) : await job();
           if (r.changed) refresh(); if (r.locked?.length) tell({ phase: 'locked', locked: r.locked }); else tell({ phase: 'ok', msg: '', at: r.later ? S.at : Date.now() });
         } catch (e) { tell(e.signedOut ? { phase: 'off', msg: e.message } : { phase: 'error', msg: e.message }); }
-        finally { busy = null; const soon = again; again = false; if (!['setup', 'off', 'password'].includes(S.phase)) timer = setTimeout(sync, soon ? 1500 : document.hidden ? 300000 : 60000); }
+        finally { busy = null; const soon = again; again = false; if (!['setup', 'off', 'password'].includes(S.phase)) timer = setTimeout(sync, soon ? 1500 : document.hidden ? 300000 : S.way === 'wifi' ? 15000 : 60000); }
       })();
     }
+    const settle = async () => { linking = true; clearTimeout(timer); await busy; clearTimeout(timer); }; // a check that is still running must not undo a new connection
     store.onEdit(() => { if (['ok', 'busy', 'error'].includes(S.phase)) { if (busy) again = true; else { clearTimeout(timer); timer = setTimeout(sync, 4000); } } }); // a moment after the last change
+    addEventListener('uo-wifi', () => { if (S.way === 'wifi') sync(); }); // the phone has just brought something
     addEventListener('online', sync); addEventListener('focus', () => { if (Date.now() - S.at > 15000 && ['ok', 'error'].includes(S.phase)) sync(); });
     document.addEventListener('visibilitychange', () => { if (['ok', 'error'].includes(S.phase)) sync(); });
     return {
       state: S, sync,
-      async connect() { tell({ phase: 'waiting', msg: '' }); try { await link.connect(); } catch (e) { return tell({ phase: 'off', msg: e.message }); } await sync(); },
+      async connect() { await settle(); tell({ way: 'drive', phase: 'waiting', msg: '' }); try { await links.drive.connect(); } catch (e) { return tell({ phase: 'off', msg: e.message }); } finally { linking = false; } await sync(); },
       async password(word) { await box.set(await passKey(word)); tell({ phase: 'busy' }); try { await run.check(); } catch (e) { await box.clear(); return tell({ phase: 'password', msg: e instanceof Unreadable ? 'This is not the password your other device used.' : e.message }); } await sync(); },
+      async wifi(typed) { // the PC makes the code, the phone brings it
+        await settle(); tell({ way: 'wifi', phase: 'waiting', msg: '' }); try { const r = await links.wifi.connect(typed && plain(typed)); used = null; if (typed) { await box.set(await wifiKey(typed)); try { await run.check(); } catch (e) { await links.wifi.disconnect(); await box.clear(); throw e; } } else used = (await box.set(await wifiKey(r.code)), r.code); }
+        catch (e) { return tell({ way: 'wifi', phase: 'off', msg: e.message }); } finally { linking = false; } await sync();
+      },
+      async renew() { await settle(); tell({ phase: 'busy' }); try { await links.wifi.renew(); } finally { linking = false; } await sync(); },
       async forget() { clearTimeout(timer); await busy; await box.clear(); await sync(); },
       async replace() { clearTimeout(timer); await busy; try { await run.wipe(); } catch (e) { return tell({ phase: 'error', msg: e.message }); } await sync(); },
-      async disconnect() { clearTimeout(timer); await busy; await link.disconnect(); await box.clear(); await store.saveSync({}); await look(); },
+      async disconnect() { clearTimeout(timer); await busy; await links[S.way].disconnect(); await box.clear(); used = null; await store.saveSync({}); tell({ msg: '', note: '' }); await look(); },
     };
   }
-  G.UO_sync = { join, joinBlocks, tidy, codec, passKey, engine, start, Unreadable, same };
+  G.UO_sync = { join, joinBlocks, tidy, codec, passKey, homeFiles, wifiKey, engine, start, Unreadable, same };
 })(typeof window !== 'undefined' ? window : globalThis);

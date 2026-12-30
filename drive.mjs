@@ -10,7 +10,7 @@ function protect(text, how) { // Windows data protection: only this user on this
   const ps = `Add-Type -AssemblyName System.Security;$b=[Convert]::FromBase64String([Console]::In.ReadToEnd());[Console]::Out.Write([Convert]::ToBase64String([Security.Cryptography.ProtectedData]::${how}($b,$null,'CurrentUser')))`;
   return new Promise((ok, no) => { const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] }); let out = ''; p.stdout.on('data', d => { out += d; }); p.on('error', no); p.on('close', c => c || !out ? no(new Error('Windows could not protect the key')) : ok(out)); p.stdin.end(text); });
 }
-const lock = async t => protect(Buffer.from(t).toString('base64'), 'Protect'), unlock = async t => Buffer.from(await protect(t, 'Unprotect'), 'base64').toString();
+export const lock = async t => protect(Buffer.from(t).toString('base64'), 'Protect'), unlock = async t => Buffer.from(await protect(t, 'Unprotect'), 'base64').toString();
 
 export function makeDrive({ dir, port, google, open }) { // google: a pretend Google for the tests
   const G = google ? { auth: google + '/auth', token: google + '/token', revoke: google + '/revoke', api: google } : { auth: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', revoke: 'https://oauth2.googleapis.com/revoke', api: 'https://www.googleapis.com' };

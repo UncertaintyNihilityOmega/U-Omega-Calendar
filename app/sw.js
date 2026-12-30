@@ -1,6 +1,6 @@
 // Website only: keeps a copy of the app so it also opens without internet. Notes are not touched here.
 // Newest version first; the saved copy is used when the network is missing or slower than 3 seconds.
-const CACHE = 'uomega-calendar-4', FILES = ['./', 'index.html', 'css/app.css', 'fonts/looking-glass.ttf', 'js/font.js', 'js/engine.js', 'js/sky.js', 'js/tail.js', 'js/store.js', 'js/editor.js', 'js/sync.js', 'js/lock.js', 'js/app.js', 'sky.webp', 'icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const CACHE = 'uomega-calendar-5', FILES = ['./', 'index.html', 'css/app.css', 'fonts/looking-glass.ttf', 'js/font.js', 'js/engine.js', 'js/sky.js', 'js/tail.js', 'js/store.js', 'js/editor.js', 'js/sync.js', 'js/lock.js', 'js/app.js', 'sky.webp', 'icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('uomega-calendar-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -69,6 +69,10 @@ public final class MainActivity extends Activity {
             case "drive.connect": runOnUiThread(() -> { waiting = id; startActivityForResult(AccountManager.newChooseAccountIntent(null, null, new String[] {"com.google"}, null, null, null, null), ACCOUNT); }); break;
             case "drive.disconnect": Drive.forget(this); answer(id, true, "true"); break;
             case "drive.call": answer(id, true, Drive.call(this, a).toString()); break;
+            case "wifi.status": answer(id, true, new JSONObject().put("ready", true).put("connected", Wifi.connected(this)).toString()); break;
+            case "wifi.connect": Wifi.connect(this, a.getString("code")); answer(id, true, "true"); break;
+            case "wifi.disconnect": Wifi.forget(this); answer(id, true, "true"); break;
+            case "wifi.call": answer(id, true, Wifi.call(this, a).toString()); break;
             case "lock.on": runOnUiThread(() -> lockOn(id)); break;
             case "lock.picture": Lock.save(this, a.getInt("year"), Base64.decode(a.getString("picture"), Base64.DEFAULT), a.getJSONObject("days").toString()); answer(id, true, "true"); break;
             case "lock.show": answer(id, true, String.valueOf(Lock.show(this))); break;

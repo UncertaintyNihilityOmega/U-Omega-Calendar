@@ -9,7 +9,7 @@
   const Store = {
     async init() {
       if (!app && /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) server = await fetch('/api/ping').then(r => r.ok ? r.json() : {}).then(j => j.app === 'uomega-calendar').catch(() => false);
-      if (server) new EventSource('/api/alive'); else if (!app) navigator.storage?.persist?.(); // ask the browser not to clear the notes by itself
+      if (server) new EventSource('/api/alive').addEventListener('wifi', () => dispatchEvent(new Event('uo-wifi'))); else if (!app) navigator.storage?.persist?.(); // ask the browser not to clear the notes by itself
       return (server ? await fetch('/api/settings').then(r => r.ok ? r.json() : {}).catch(() => ({})) : local('uo-settings')) || {};
     },
     get onDisk() { return server; }, get app() { return !!app; }, get state() { return state; },

@@ -1,4 +1,6 @@
-# Makes "UΩ Calendar.lnk" in the project folder. Run it again if the folder is moved or renamed.
+# Makes "UΩ Calendar.lnk" in the project folder. With -Everywhere also on the Desktop and in the Start menu.
+# START-HERE.vbs runs this. Run it again if the folder is moved or renamed.
+param([switch]$Everywhere)
 $root = Split-Path $PSScriptRoot -Parent
 $name = "U$([char]0x03A9) Calendar"
 $exe = "$env:SystemRoot\System32\wscript.exe"
@@ -26,6 +28,9 @@ public static class UoLink {
   }
 }
 '@
-$file = Join-Path $root "$name.lnk"
-[UoLink]::Save($file, $exe, "`"$(Join-Path $root 'app\launch.vbs')`"", $root, (Join-Path $root 'app\icon.ico'), $name)
-[UoLink]::Read($file)
+$places = @($root); if ($Everywhere) { $places += [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs') }
+foreach ($place in $places) {
+  $file = Join-Path $place "$name.lnk"
+  [UoLink]::Save($file, $exe, "`"$(Join-Path $root 'app\launch.vbs')`"", $root, (Join-Path $root 'app\icon.ico'), $name)
+  [UoLink]::Read($file)
+}

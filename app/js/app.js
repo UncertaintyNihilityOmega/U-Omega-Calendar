@@ -135,8 +135,8 @@
   // ---------- settings ----------
   function glass() { $('notes').style.setProperty('--a', 1 - S.glass / 100); $('s-clear').textContent = S.glass + '%'; } glass();
   $('settings').onclick = () => { $('s-title').value = S.title; document.querySelector(`[name=fd][value="${S.firstDay}"]`).checked = true; $('s-move').checked = S.moving; $('s-glass').value = S.glass; glass(); $('s-hold').value = S.hold; $('s-sec').textContent = S.hold + ' s'; $('s-turn').value = S.turn; $('s-deg').textContent = S.turn + '°'; $('s-months').checked = S.months; $('s-legend').checked = S.legend; $('s-lock').checked = S.lock; $('s-where').textContent = Store.app ? 'Notes are saved in this app, one file for each year.' : Store.onDisk ? 'Notes are saved in the notes folder of the app, one file for each year.' : 'Notes are saved on this device, in this browser.'; $('dlg').showModal(); };
-  $('s-get').hidden = Store.onDisk || Store.app; // downloads: only on the website
-  $('s-pc').onclick = () => toast('Unzip it, install Node.js, then double-click app/launch.vbs');
+  $('s-get').hidden = Store.onDisk || Store.app; $('s-ways').hidden = !$('s-get').hidden; // downloads: only on the website, where there is no sync
+  $('s-pc').onclick = () => toast('Unzip it, then double-click START-HERE. It puts an icon on your Desktop');
   $('s-title').oninput = e => { S.title = e.target.value.trim() || 'UΩ Calendar'; names(); saveSettings(); };
   document.querySelectorAll('[name=fd]').forEach(r => { r.onchange = () => { S.firstDay = +r.value; saveSettings(); draw(); lockSoon(); }; }); 
   $('s-hold').oninput = e => { S.hold = +e.target.value; $('s-sec').textContent = S.hold + ' s'; }; $('s-hold').onchange = saveSettings;
@@ -151,27 +151,47 @@
   if (window.UO_ask) { $('s-lock').disabled = false; $('s-lockwhy').textContent = 'Your own picture returns when you turn it off'; }
   $('s-lock').onchange = async e => { const box = e.target, on = box.checked; box.disabled = true; try { if (on) { if (!await UO_ask('lock.on')) { box.checked = false; return; } S.lock = true; await lockNow(); toast('The calendar is on your lock screen'); } else { await UO_ask('lock.off'); S.lock = false; toast('Your old lock screen is back'); } } catch (x) { S.lock = box.checked = false; toast(x.message); } finally { box.disabled = false; saveSettings(); } };
 
-  // ---------- Google Drive ----------
-  const link = window.UO_ask ? { status: () => UO_ask('drive.status'), connect: () => UO_ask('drive.connect'), disconnect: () => UO_ask('drive.disconnect'), call: x => UO_ask('drive.call', x) } : Store.onDisk ? {
-    status: () => fetch('/api/drive/status').then(r => r.json()), send: (what, x = {}) => fetch('/api/drive/' + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; }), call(x) { return this.send('call', x); }, disconnect() { return this.send('disconnect'); },
-    async connect() { await this.send('connect'); for (;;) { await new Promise(r => setTimeout(r, 1200)); const s = await this.status(); if (s.connected) return; if (!s.waiting) throw new Error(s.error || 'The sign-in took too long'); } } } : null;
-  let sync = null; const ask = {
-    none: ['The website keeps its notes in this browser only. Sync works between the PC app and the Android app.'],
-    setup: ['Google has to know this app once before it lets it in. The steps are in the file docs/google-drive-setup.md. After that, open this window again.', ['Check again', () => sync.sync()]],
-    off: ['Google opens in your browser and asks you. The calendar can only use its own hidden folder, never your other files.', ['Connect', () => sync.connect()]],
-    waiting: ['Waiting for you to finish on Google’s page…'],
-    password: ['Your notes are encrypted with this password before they leave this device. Use the same one on every device. Write it down: nobody can recover it, not even Google.', ['Start syncing', () => { const w = $('y-word').value; if (w.trim().length < 12) { $('y-text').textContent = 'Please use at least 12 characters. A few random words are easy to remember and hard to guess.'; return $('y-word').focus(); } $('y-word').value = ''; sync.password(w); }], ['Disconnect', () => sync.disconnect()]],
-    busy: ['Comparing with Google Drive…'],
-    ok: ['', ['Sync now', () => sync.sync()], ['Disconnect', () => sync.disconnect()]],
-    error: ['', ['Try again', () => sync.sync()], ['Disconnect', () => sync.disconnect()]],
-    locked: ['', ['Enter the password again', () => sync.forget()], ['Replace the copy in Drive', e => { if (e.target.dataset.sure) sync.replace(); else { e.target.dataset.sure = 1; e.target.textContent = 'Really replace it with the notes on this device?'; } }]],
+  // ---------- sync: Google Drive or the home Wi-Fi, one at a time ----------
+  const send = (way, what, x = {}) => fetch(`/api/${way}/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; }), state = way => fetch(`/api/${way}/status`).then(r => r.json());
+  const phone = way => ({ status: () => UO_ask(way + '.status'), disconnect: () => UO_ask(way + '.disconnect'), call: x => UO_ask(way + '.call', x) }), pc = way => ({ status: () => state(way), disconnect: () => send(way, 'disconnect'), call: x => send(way, 'call', x) });
+  const links = window.UO_ask ? { drive: { ...phone('drive'), connect: () => UO_ask('drive.connect') }, wifi: { ...phone('wifi'), connect: code => UO_ask('wifi.connect', { code }) } } : Store.onDisk ? {
+    drive: { ...pc('drive'), async connect() { await send('drive', 'connect'); for (;;) { await new Promise(r => setTimeout(r, 1200)); const s = await state('drive'); if (s.connected) return; if (!s.waiting) throw new Error(s.error || 'The sign-in took too long'); } } },
+    wifi: { ...pc('wifi'), connect: () => send('wifi', 'connect'), renew: () => send('wifi', 'renew') } } : null;
+  let sync = null, tab = 'drive'; const twice = (label, sure, f) => [label, e => { if (e.target.dataset.sure) f(); else { e.target.dataset.sure = 1; e.target.textContent = sure; } }];
+  const goNow = ['Sync now', () => sync.sync()], again = ['Try again', () => sync.sync()], stop = ['Disconnect', () => sync.disconnect()], clock = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const web = 'The website keeps its notes in this browser only. Sync works between the PC app and the Android app.', ask = {
+    drive: {
+      none: [web], soon: ['One moment…'],
+      setup: ['Google has to know this app once before it lets it in. The steps are in the file docs/google-drive-setup.md. After that, open this window again.', ['Check again', () => sync.sync()]],
+      off: ['Your devices stay the same wherever they are. Google opens in your browser and asks you. The calendar can only use its own hidden folder, never your other files.', ['Connect', () => sync.connect()]],
+      waiting: ['Waiting for you to finish on Google’s page…'],
+      password: ['Make up a new password for your notes. It is not your Google password. It locks your notes before they leave this device, so nobody else can read them, not even Google.\n\nType the same one on every device, and write it down: nobody can recover it.', ['Start syncing', () => { const w = $('y-word').value; if (w.trim().length < 12) { $('y-text').textContent = 'Please use at least 12 characters. A few random words are easy to remember and hard to guess.'; return $('y-word').focus(); } $('y-word').value = ''; sync.password(w); }], stop],
+      busy: ['Comparing with Google Drive…'], ok: ['', goNow, stop], error: ['', again, stop],
+      locked: ['', ['Enter the password again', () => sync.forget()], twice('Replace the copy in Drive', 'Really replace it with the notes on this device?', () => sync.replace())],
+      other: ['Home Wi-Fi sync is on. Only one way can be used at a time. Your notes stay on every device when you change.', ['Change to Google Drive', async () => { await sync.disconnect(); sync.connect(); }]],
+    },
+    wifi: {
+      none: [web], soon: ['One moment…'],
+      off: Store.app ? ['Your phone and your PC talk to each other directly, without the internet. Both must be on the same Wi-Fi, with the calendar open.\n\nOn the PC: Settings, Home Wi-Fi sync, Turn on. Then type its code here.', ['Connect', () => { const w = $('y-word').value; if (w.replace(/[^a-z0-9]/gi, '').length !== 16) { $('y-text').textContent = 'The code has 16 letters and numbers. You find it on the PC: Settings, Home Wi-Fi sync.'; return $('y-word').focus(); } $('y-word').value = ''; sync.wifi(w); }]]
+        : ['Your PC and your phone talk to each other directly, without the internet. Both must be on the same Wi-Fi, with the calendar open.\n\nWindows may ask once whether Node.js may use this network: please allow it. Use this only on a network you trust, such as your own at home.', ['Turn on', () => sync.wifi()]],
+      waiting: [Store.app ? 'Looking for your PC…' : 'Making the code…'], busy: ['Comparing…'],
+      ok: ['', goNow, ...(Store.app ? [stop] : [twice('New code', 'Really? Every phone has to connect again', () => sync.renew()), ['Turn off', () => sync.disconnect()]])], error: ['', again, Store.app ? stop : ['Turn off', () => sync.disconnect()]],
+      locked: ['', Store.app ? stop : ['Turn off', () => sync.disconnect()], twice('Replace the shared copy', 'Really replace it with the notes on this device?', () => sync.replace())],
+      other: ['Google Drive sync is on. Only one way can be used at a time. Your notes stay on every device when you change.', ['Change to home Wi-Fi', async () => { await sync.disconnect(); if (Store.app) { shown = ''; showSync(sync.state); } else sync.wifi(); }]],
+    },
   };
-  let shown = ''; function showSync(s) {
-    const p = s?.phase || 'none', [text, ...buttons] = ask[p], extra = p === 'ok' ? `Synced${s.at ? ' at ' + new Date(s.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}. Your notes are encrypted before they leave this device.` : p === 'error' ? `${s.msg}. Your notes are safe on this device, and the calendar tries again by itself.` : p === 'locked' ? `The copy of ${s.locked.join(', ')} in Google Drive could not be opened. It was made with another password, or it is damaged. Nothing was changed, and your notes on this device are safe.` : '';
-    $('y-text').textContent = [s?.msg && p !== 'error' ? s.msg : '', extra || text].filter(Boolean).join('\n\n'); $('s-sync').textContent = { ok: 'Drive sync: on', busy: 'Drive sync: on', error: 'Drive sync: waiting', locked: 'Drive sync: needs you' }[p] || 'Google Drive sync'; if (shown === p) return; shown = p;
-    $('y-pass').hidden = p !== 'password'; $('y-do').replaceChildren(...buttons.map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; return b; })); if (p === 'locked' && !$('sy').open) toast('Google Drive sync needs you: see Settings');
+  let shown = '', warned = false; function showSync(s) {
+    const on = s && !['off', 'setup'].includes(s.phase), names = { ok: 'on', busy: 'on', error: 'waiting', locked: 'needs you' }[s?.phase], p = !s ? links ? 'soon' : 'none' : s.way === tab ? s.phase : on ? 'other' : tab === 'wifi' ? 'off' : 'setup';
+    $('s-sync').textContent = names && s.way === 'drive' ? 'Drive sync: ' + names : 'Google Drive sync'; $('s-wifi').textContent = names && s.way === 'wifi' ? 'Wi-Fi sync: ' + names : 'Home Wi-Fi sync'; if (s?.phase !== 'locked') { if (s?.phase === 'ok') warned = false; } else if (!warned && !$('sy').open) { warned = true; toast('The sync needs you: see Settings'); }
+    const wifi = tab === 'wifi', [text, ...buttons] = ask[tab][p], mine = s?.way === tab, synced = s?.at ? ' at ' + clock(s.at) : '';
+    const extra = p === 'ok' ? wifi && !Store.app ? `${s.note ? s.note + '.\n\n' : ''}On your phone: Settings, Home Wi-Fi sync, and type this code once. Do not show it to others.\n\n${s.seen ? `Your phone was last here at ${clock(s.seen)}.` : 'No phone has connected yet.'}` : `Synced${synced}. Your notes are encrypted before they leave this device.` : p === 'error' ? `${s.msg}. Your notes are safe on this device, and the calendar tries again by itself.` : p === 'locked' ? `The ${wifi ? 'shared copy' : 'copy'} of ${s.locked.join(', ')}${wifi ? '' : ' in Google Drive'} could not be opened. It was made with another ${wifi ? 'code' : 'password'}, or it is damaged. Nothing was changed, and your notes on this device are safe.` : '';
+    $('y-text').textContent = [mine && s.msg && p !== 'error' ? s.msg + (/[.?!]$/.test(s.msg) ? '' : '.') : '', extra || text].filter(Boolean).join('\n\n'); const code = wifi && mine && ['ok', 'busy'].includes(p) && s.code; $('y-code').hidden = !code; $('y-code').textContent = code ? s.code.match(/.{4}/g).join('-') : '';
+    if (shown === tab + p) return; shown = tab + p; const typed = wifi && Store.app && p === 'off'; $('syt').textContent = wifi ? 'Home Wi-Fi sync' : 'Google Drive sync';
+    $('y-pass').hidden = p !== 'password' && !typed; $('y-name').textContent = typed ? 'Code from the PC' : 'Sync password'; $('y-show').hidden = typed; $('y-word').type = typed || $('y-see').checked ? 'text' : 'password'; $('y-word').className = typed ? 'code' : ''; $('y-word').autocapitalize = typed ? 'characters' : 'off';
+    $('y-do').replaceChildren(...buttons.map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; return b; }));
   }
-  $('s-sync').onclick = () => { $('dlg').close(); shown = ''; showSync(sync?.state); $('sy').showModal(); }; $('sy').addEventListener('click', e => { if (e.target === $('sy')) $('sy').close(); }); $('sy').addEventListener('close', () => { $('y-word').value = ''; showBar(); }); $('y-see').onchange = e => { $('y-word').type = e.target.checked ? 'text' : 'password'; };
+  const openSync = way => { tab = way; $('dlg').close(); shown = ''; showSync(sync?.state); $('sy').showModal(); if (sync && ['off', 'setup'].includes(sync.state.phase)) sync.sync(); };
+  $('s-sync').onclick = () => openSync('drive'); $('s-wifi').onclick = () => openSync('wifi'); $('sy').addEventListener('click', e => { if (e.target === $('sy')) $('sy').close(); }); $('sy').addEventListener('close', () => { $('y-word').value = ''; showBar(); }); $('y-see').onchange = e => { $('y-word').type = e.target.checked ? 'text' : 'password'; };
   $('y-word').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('y-do').firstChild.click(); } };
   let composing = false; addEventListener('compositionstart', () => { composing = true; }, true); addEventListener('compositionend', () => { composing = false; }, true);
   const refresh = () => { if (view === 'moving') return setTimeout(refresh, 300); if (view === 'notes') { const keys = UO.assignNotes(R.year, Object.keys(data.weeks))[week]; editors.forEach(e => e.update(data.weeks[e.week]?.blocks)); if (keys.join() !== editors.map(e => e.week).join() && !$('sections').contains(document.activeElement)) fill(week); } draw(); lockSoon(); };
@@ -184,6 +204,6 @@
   let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { sky.resize(); closeCard(); draw(); if (view === 'notes') pose(week, 1); else place(); }, 120); });
   await goYear(year); if (!data) toast('The notes file could not be opened. Nothing was changed.');
   await new Promise(r => setTimeout(r, 30)); const ready = UO_liveSky($('sky'), { light: .8 }); await ready.ready; sky = ready; sky.resize(); UO_tail($('tail')); $('sky').classList.add('on'); $('sky').dataset.ms = Math.round(performance.now()); showBar(6000);
-  if (link) { sync = UO_sync.start(Store, link, { show: showSync, refresh, held: () => composing || document.body.classList.contains('dragging') || view === 'moving' }); sync.sync(); } lockSoon();
+  if (links) { sync = UO_sync.start(Store, links, { show: showSync, refresh, held: () => composing || document.body.classList.contains('dragging') || view === 'moving' }); sync.sync(); } lockSoon();
   if (!Store.onDisk && !Store.app && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); // on the website: opens without internet too
 })();

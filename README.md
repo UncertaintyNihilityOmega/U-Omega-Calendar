@@ -12,8 +12,9 @@ installation, because the app is not from the Play Store. On other phones, open 
 screen": after the first visit it also opens without internet.
 
 **On a PC, with your notes as files:** download the
-[repository](https://github.com/UncertaintyNihilityOmega/U-Omega-Calendar/archive/refs/heads/main.zip), unzip it, install
-[Node.js](https://nodejs.org) 18 or newer, and double-click `app/launch.vbs`.
+[repository](https://github.com/UncertaintyNihilityOmega/U-Omega-Calendar/archive/refs/heads/main.zip), unzip it, and
+double-click `START-HERE`. It puts a UΩ Calendar icon on your Desktop and in the Start menu. If
+[Node.js](https://nodejs.org) (free, 18 or newer) is missing, it offers to open its website.
 
 ![The calendar for 2027](docs/calendar.png)
 
@@ -44,7 +45,8 @@ half done: carry on from the next star.
 ## Where your notes are
 
 Your notes stay on your device. There is no account and no tracking. If you turn on Google Drive sync, an encrypted copy
-goes to a hidden folder in your own Drive: [how it works and how to set it up](docs/google-drive-setup.md).
+goes to a hidden folder in your own Drive. With Home Wi-Fi sync, your PC and your phone talk to each other directly, without
+the internet. [How both work and how to set them up](docs/google-drive-setup.md). [Privacy](privacy.html)
 
 | Opened from | Notes are saved in |
 |---|---|
@@ -61,6 +63,7 @@ goes to a hidden folder in your own Drive: [how it works and how to set it up](d
 | Website, installable, works offline | complete |
 | Android app with today's calendar on the lock screen | first version, not yet tried on many phones |
 | Google Drive sync between the PC and the Android app | first version, needs a [one-time setup](docs/google-drive-setup.md) |
+| Home Wi-Fi sync between the PC and the Android app | first version, no setup |
 | More themes | planned |
 
 What changed: [CHANGELOG.md](CHANGELOG.md). Build queue: [ROADMAP.md](ROADMAP.md).
@@ -76,19 +79,20 @@ Requirements: Node 22+ and Chrome or Edge; Python 3 with `fonttools` for the fon
 | `node tools/test.mjs` | engine self-test: dates, positions, labels and note filing for every year |
 | `node tools/apptest.mjs` | uses the real app in a hidden browser: mouse, touch, keyboard, files, website, offline, sync |
 | `node tools/synctest.mjs` | the rules of the sync: many devices writing at once, accidents, encryption |
+| `node tools/wifitest.mjs` | the Wi-Fi door of the PC app, with a pretend phone: wrong codes, changed and repeated messages |
 | `android/build.ps1` | builds the Android app without Android Studio |
 | `node tools/render.mjs 2027` | prints the calendar of a year to PDF |
 | `node tools/make-fonts.mjs` | draws the 20 fonts; then `python tools/build_ttf.py` makes the font files |
 | `node tools/make-sky.mjs` | paints the sky picture |
 | `node tools/make-icon.mjs` | draws the icons |
-| `tools/make-launcher.ps1` | makes a Windows shortcut that opens the app |
+| `START-HERE.vbs`, `tools/make-launcher.ps1` | make the Windows icons that open the app |
 
 ## Repository
 
 | Path | What |
 |---|---|
-| `app/` | the app: `js/engine.js` (years, positions, drawing), `js/sky.js` (the sky, moving the picture `sky.webp`), `js/editor.js` (notes), `js/store.js` (saving), `js/sync.js` (joining and encrypting notes), `js/lock.js` (lock-screen picture), `js/app.js` (everything you touch) |
-| `server.mjs`, `drive.mjs` | the small local server for the PC, and its way to Google Drive |
+| `app/` | the app: `js/engine.js` (years, positions, drawing), `js/sky.js` (the sky, moving the picture `sky.webp`), `js/editor.js` (notes), `js/store.js` (saving), `js/sync.js` (joining and encrypting notes, for Google Drive and home Wi-Fi), `js/lock.js` (lock-screen picture), `js/app.js` (everything you touch) |
+| `server.mjs`, `drive.mjs`, `wifi.mjs` | the small local server for the PC, its way to Google Drive, and its door for your phone |
 | `android/`, `download/` | the source of the Android app, and the app |
 | `fonts/` | the 20 fonts drawn for this project, with a [sheet](fonts/font-sheet.pdf) showing them all |
 | `docs/u-omega-calendar.pdf` | the calendar as a page to print |

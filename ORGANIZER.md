@@ -21,6 +21,9 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - The bar is at the top. Settings is a gear. Theme and Settings are icons, not words.
 - Settings can hide the month names and the descriptions under the calendar.
 - Notes stay complete on every device; Google Drive only holds an encrypted copy to compare with. Sync must be secure and must never lose notes.
+- Two ways to sync, one at a time, both optional: Google Drive, and home Wi-Fi (PC and phone directly).
+- The PC download makes its own icons: `START-HERE.vbs`.
+- `docs/google-drive-setup.md` is written for someone who does this for the first time. Keep it that way.
 - The website's Settings offers the Android app and the PC version for download.
 - Notes: one file per year, all weeks of that year inside it.
 - Changelog versions are written like `0.1v Part 1`.
@@ -31,22 +34,27 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - `app/js/engine.js`: dates, ring positions, SVG drawing for any year. `app/js/sky.js`: the moving background.
 - `app/js/app.js`: calendar view, top bar, flight to a week, notes view. `editor.js`: the block editor. `store.js`: saving.
 - `app/js/sync.js`: joining (base, mine, theirs), encryption, Drive files. The rules are in `docs/google-drive-setup.md`. `drive.mjs` (PC) and `Drive.java` (Android) only add the key to a request; the page never sees it.
+- `wifi.mjs` (PC) and `Wifi.java` (Android): home Wi-Fi sync. The PC keeps the encrypted copy in `notes/.sync/wifi/`. Port 47290: UDP to be found, TCP to talk. Both files must change together, and `tools/pretend-phone.mjs` with them.
 - `android/`: a WebView around `app/`, plus notes as files, the Google account and the lock screen (`Lock.java`). The page draws the year once (`app/js/lock.js`); Java adds the mark for today after midnight.
 - `android/signing.jks`: private, not in git. Without it the Android app cannot be updated, and Google does not know it.
 - `server.mjs`: runs on this PC only (127.0.0.1), serves `app/` and saves `notes/<year>.json` and `notes/settings.json`. Closes itself a minute after the last window.
 - Without that server (a phone or a website) `store.js` saves in the browser instead.
 - A week's notes are filed under its Wednesday, which a Sunday week and the Monday week beside it share. That is why changing the first day moves nothing.
-- `UΩ Calendar.lnk`: opens the app. Remake it with `tools/make-launcher.ps1` if the folder moves.
+- `UΩ Calendar.lnk`: opens the app. Open `START-HERE.vbs` again if the folder moves.
 
 ## Commands
 - `node tools/test.mjs`: engine self-test. Run it after every engine or font change.
 - `node tools/apptest.mjs [folder for pictures]`: drives the real app in a hidden Chrome with its own temporary notes. Run it after every app change.
 - `node tools/synctest.mjs`: rules of the sync with pretend devices. Run it after every change to `sync.js`.
+- `node tools/wifitest.mjs`: the Wi-Fi door with a pretend phone. Run it after every change to `wifi.mjs`.
 - `android/build.ps1 [-Tools <folder>] [-Install]`: builds `download/U-Omega-Calendar.apk`. Run it after every app change, before a push.
 - `node tools/make-fonts.mjs`, then `python tools/build_ttf.py`: rebuild the fonts.
 - `node tools/render.mjs 2027 <font number>`: calendar PDF. `node tools/render.mjs fonts`: font sheet. Add `--png <file>` for a picture.
 
 ## Environment
+- Many routers drop calls to everyone (UDP broadcast), so the phone also asks the home addresses one by one.
+- TECNO phones block newly installed apps from the network (Phone Master, Network Management): "Operation not permitted" for every call.
+- Google: the project is "My First Project", app "U-Omega Calendar", in production, one Desktop and one Android client. Publishing needs the home page and `privacy.html`.
 - Windows 10, Node 24, Python 3.14 with fontTools. The Android tools are downloaded by `android/build.ps1`; the installed Java 8 is too old.
 - The Android tools cannot open a folder with Ω in its name, so the project folder is called `U-Omega-Calendar`. The app keeps the name UΩ Calendar.
 - `.gitignore` keeps `notes/` and other people's pictures out.

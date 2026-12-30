@@ -40,3 +40,9 @@
 - Google Drive sync between the PC and the Android app. Notes are encrypted before they leave your device, and changes from both sides are joined.
 - A copy of your notes is kept before the sync changes anything.
 - The website's Settings has buttons to download the app for Android and Windows.
+### Part 7: Home Wi-Fi
+- Home Wi-Fi sync: your PC and your phone talk to each other directly, without the internet. Turn it on in Settings on the PC and type its code once on the phone. Use it or Google Drive, as you like.
+- The PC download has a START-HERE file. It puts the calendar's icon on the Desktop and in the Start menu.
+- Settings on the phone no longer opens the keyboard.
+- The sync password explains itself, and the setup guide for Google Drive is now for beginners, step by step.
+- A privacy page.
