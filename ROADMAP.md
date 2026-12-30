@@ -1,13 +1,12 @@
 # ROADMAP: build queue and current state
 ## Now
-- USER: connect the PC and the phone to Google Drive, and try the lock screen (under For the user). Then items 8 and 9 can be finished.
-- Google is set up and published. The real phone signed in without trouble. Home Wi-Fi sync works between the real PC and phone.
+- USER: look at the lock screen after midnight (under For the user). Then item 8 is finished.
+- Google Drive sync and home Wi-Fi sync both work between the real PC and phone.
 ## Rules
 - After each step: run the self-test, look at the result, update this file and CHANGELOG.md.
 - The queue holds unfinished items only. Numbers never change.
 ## Queue
-8. **Android app, on a real phone**: opens, keeps notes and signs in on a TECNO KM8n with Android 15. Done when the lock screen turns on, moves to the next day and turns off on the user's phone.
-9. **Google Drive sync, with the real Google**: sign-in works on the real phone. Done when the PC and the phone share notes through the user's Drive.
+8. **Android app, on a real phone**: works on a TECNO KM8n with Android 15, with the lock screen in the middle and the marked days on it. Done when the lock screen has moved to the next day by itself, and the old picture has come back after turning it off.
 11. **Editor extras**: select across several blocks. Done when it works with mouse and touch.
 12. **Backup of website notes**: save all notes to a file and load them again, because clearing the browser deletes them. Done when a browser can move its notes to the PC or the Android app.
 ## Done
@@ -22,7 +21,8 @@
 - 11 (part) Drag blocks to reorder (2026-12-30).
 - 13 Home Wi-Fi sync, optional: tested with the real phone, about 5 seconds each way (2026-12-30).
 - 14 START-HERE for the PC download, privacy page, setup guide for beginners (2026-12-30).
+- 9 Google Drive sync with the real Google, confirmed by the user; made faster (2026-12-30).
+- 15 Lock screen: centered, year setting, circle switch (2026-12-30).
 ## For the user
-- **Google Drive**: Part 2 of `docs/google-drive-setup.md`, on the PC and on the phone, with the same sync password.
-- **Lock screen**: on the phone, Settings, "Calendar on lock screen". Choose your present picture when it asks, so that it can come back. Tomorrow, look whether the mark has moved.
+- **Lock screen**: tomorrow, look whether the mark has moved to the new day without opening the app. It shows only when the lock screen shows the current year.
 - **Signing key**: keep a private copy of `android/signing.jks`, for example on a USB stick.

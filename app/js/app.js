@@ -2,10 +2,10 @@
 (async function () {
   'use strict';
   const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)');
-  const S = { title: 'UΩ Calendar', firstDay: 0, theme: 0, moving: true, months: true, legend: true, turn: 120, glass: 55, hold: 2.5, lock: false, zoom: 1 }, Store = UO_store;
+  const S = { title: 'UΩ Calendar', firstDay: 0, theme: 0, moving: true, months: true, legend: true, ring: true, turn: 120, glass: 55, hold: 2.5, lock: false, lockYear: 'auto', zoom: 1 }, Store = UO_store;
   const saved = await Store.init(); for (const k in S) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
-  const saveSettings = () => Store.settings(S), now = new Date(), today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-  let year = Math.max(2027, +today.slice(0, 4)), data = null, R = null, view = 'calendar', week = 0, editors = [];
+  const saveSettings = () => Store.settings(S), localDay = (now = new Date()) => new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); let today = localDay();
+  let year = UO.yearNow(), data = null, R = null, view = 'calendar', week = 0, editors = [];
   const cam = { x: 0, y: 0, k: 1 }, stage = $('stage'), cal = $('cal');
 
   // ---------- sky ----------
@@ -27,7 +27,7 @@
     const keys = UO.assignNotes(R.year, Object.keys(data.weeks));
     cal.querySelectorAll('.week').forEach((g, i) => {
       const w = R.year.weeks[i], n = keys[i].some(k => data.weeks[k]); g.setAttribute('role', 'button'); g.setAttribute('tabindex', i === week ? 0 : -1); g.setAttribute('aria-label', `Week ${i + 1}, ${range(w)}${n ? ', has notes' : ''}`);
-      if ([...w.extras, ...w.days].some(d => d.date === today)) g.insertAdjacentHTML('beforeend', `<circle class="today" cx="${R.pos[i].x}" cy="${R.pos[i].y}" r="${i ? 9 : 10}"/>`);
+      if (S.ring && [...w.extras, ...w.days].some(d => d.date === today)) g.insertAdjacentHTML('beforeend', `<circle class="today" cx="${R.pos[i].x}" cy="${R.pos[i].y}" r="${i ? 9 : 10}"/>`);
     });
     if (view === 'notes') cal.querySelector(`[data-week="${week}"]`).classList.add('focus');
     if (focus) cal.querySelector(`[data-week="${focus}"]`)?.focus({ preventScroll: true });
@@ -134,21 +134,25 @@
 
   // ---------- settings ----------
   function glass() { $('notes').style.setProperty('--a', 1 - S.glass / 100); $('s-clear').textContent = S.glass + '%'; } glass();
-  $('settings').onclick = () => { $('s-title').value = S.title; document.querySelector(`[name=fd][value="${S.firstDay}"]`).checked = true; $('s-move').checked = S.moving; $('s-glass').value = S.glass; glass(); $('s-hold').value = S.hold; $('s-sec').textContent = S.hold + ' s'; $('s-turn').value = S.turn; $('s-deg').textContent = S.turn + '°'; $('s-months').checked = S.months; $('s-legend').checked = S.legend; $('s-lock').checked = S.lock; $('s-where').textContent = Store.app ? 'Notes are saved in this app, one file for each year.' : Store.onDisk ? 'Notes are saved in the notes folder of the app, one file for each year.' : 'Notes are saved on this device, in this browser.'; $('dlg').showModal(); };
+  $('settings').onclick = () => { $('s-title').value = S.title; document.querySelector(`[name=fd][value="${S.firstDay}"]`).checked = true; $('s-move').checked = S.moving; $('s-glass').value = S.glass; glass(); $('s-hold').value = S.hold; $('s-sec').textContent = S.hold + ' s'; $('s-turn').value = S.turn; $('s-deg').textContent = S.turn + '°'; $('s-months').checked = S.months; $('s-legend').checked = S.legend; $('s-ring').checked = S.ring; $('s-lock').checked = S.lock; lockYears(); $('s-where').textContent = Store.app ? 'Notes are saved in this app, one file for each year.' : Store.onDisk ? 'Notes are saved in the notes folder of the app, one file for each year.' : 'Notes are saved on this device, in this browser.'; $('dlg').showModal(); };
   $('s-get').hidden = Store.onDisk || Store.app; $('s-ways').hidden = !$('s-get').hidden; // downloads: only on the website, where there is no sync
   $('s-pc').onclick = () => toast('Unzip it, then double-click START-HERE. It puts an icon on your Desktop');
   $('s-title').oninput = e => { S.title = e.target.value.trim() || 'UΩ Calendar'; names(); saveSettings(); };
   document.querySelectorAll('[name=fd]').forEach(r => { r.onchange = () => { S.firstDay = +r.value; saveSettings(); draw(); lockSoon(); }; }); 
   $('s-hold').oninput = e => { S.hold = +e.target.value; $('s-sec').textContent = S.hold + ' s'; }; $('s-hold').onchange = saveSettings;
   $('s-turn').oninput = e => { S.turn = +e.target.value; $('s-deg').textContent = S.turn + '°'; }; $('s-turn').onchange = saveSettings; $('s-glass').oninput = e => { S.glass = +e.target.value; glass(); }; $('s-glass').onchange = saveSettings; $('s-try').onclick = () => { $('dlg').close(); openNotes(week); };
-  for (const k of ['months', 'legend']) $('s-' + k).onchange = e => { S[k] = e.target.checked; saveSettings(); draw(); lockSoon(); };
+  for (const k of ['months', 'legend', 'ring']) $('s-' + k).onchange = e => { S[k] = e.target.checked; saveSettings(); draw(); lockSoon(); };
   $('s-move').onchange = e => { S.moving = e.target.checked; saveSettings(); };
   $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); }); $('dlg').addEventListener('close', () => showBar());
 
   // ---------- today's calendar on the lock screen (Android app) ----------
   let lockTimer = 0; const lockSoon = () => { if (!S.lock || !window.UO_ask) return; clearTimeout(lockTimer); lockTimer = setTimeout(() => lockNow().catch(e => toast(e.message)), 1500); };
-  async function lockNow() { const t = new Date(), y = t.getFullYear(), [w, h] = JSON.parse(UOApp.screen()); for (const q of t.getMonth() > 9 ? [y, y + 1] : [y]) { const p = await UO_lockPicture(q, S, (await Store.year(q)).done, w, h); await UO_ask('lock.picture', { year: q, picture: p.picture, days: p.days }); } if (!await UO_ask('lock.show')) { S.lock = false; saveSettings(); } }
-  if (window.UO_ask) { $('s-lock').disabled = false; $('s-lockwhy').textContent = 'Your own picture returns when you turn it off'; }
+  // 'auto': the current year, but not before the calendar's first one. 'now': the current year. Otherwise always that year.
+  const lockWhen = () => { const real = new Date().getFullYear(), fixed = +S.lockYear || 0, first = S.lockYear === 'auto' ? UO.FIRST : 0; return { fixed, first, year: fixed || Math.max(first, real), real }; };
+  async function lockNow() { const { fixed, first, year: y, real } = lockWhen(), [w, h] = JSON.parse(UOApp.screen()); for (const q of !fixed && y === real && new Date().getMonth() > 9 ? [y, y + 1] : [y]) { const p = await UO_lockPicture(q, S, (await Store.year(q)).done, w, h); await UO_ask('lock.picture', { year: q, picture: p.picture, days: p.days }); } if (!await UO_ask('lock.show', { fixed, first, ring: S.ring })) { S.lock = false; saveSettings(); } }
+  function lockYears() { const { fixed, year: y, real } = lockWhen(), list = [...new Set([y, year, ...Array.from({ length: 11 }, (_, i) => real + i)])].sort((a, b) => a - b); $('s-lyear').replaceChildren(new Option(`Current year (${real})`, 'now'), ...list.map(q => new Option(q, q))); $('s-lyear').value = fixed || y !== real ? y : 'now'; }
+  $('s-lyear').onchange = e => { S.lockYear = e.target.value; saveSettings(); lockSoon(); };
+  if (window.UO_ask) { $('s-lrow').hidden = false; $('s-lock').disabled = false; $('s-lockwhy').textContent = 'Your own picture returns when you turn it off'; }
   $('s-lock').onchange = async e => { const box = e.target, on = box.checked; box.disabled = true; try { if (on) { if (!await UO_ask('lock.on')) { box.checked = false; return; } S.lock = true; await lockNow(); toast('The calendar is on your lock screen'); } else { await UO_ask('lock.off'); S.lock = false; toast('Your old lock screen is back'); } } catch (x) { S.lock = box.checked = false; toast(x.message); } finally { box.disabled = false; saveSettings(); } };
 
   // ---------- sync: Google Drive or the home Wi-Fi, one at a time ----------
@@ -190,6 +194,7 @@
     $('y-pass').hidden = p !== 'password' && !typed; $('y-name').textContent = typed ? 'Code from the PC' : 'Sync password'; $('y-show').hidden = typed; $('y-word').type = typed || $('y-see').checked ? 'text' : 'password'; $('y-word').className = typed ? 'code' : ''; $('y-word').autocapitalize = typed ? 'characters' : 'off';
     $('y-do').replaceChildren(...buttons.map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; return b; }));
   }
+  const newDay = () => { if (document.hidden || today === localDay() || view === 'moving') return; today = localDay(); draw(); lockSoon(); }; addEventListener('focus', newDay); document.addEventListener('visibilitychange', newDay); setInterval(newDay, 60000); // the app may stay open overnight
   const openSync = way => { tab = way; $('dlg').close(); shown = ''; showSync(sync?.state); $('sy').showModal(); if (sync && ['off', 'setup'].includes(sync.state.phase)) sync.sync(); };
   $('s-sync').onclick = () => openSync('drive'); $('s-wifi').onclick = () => openSync('wifi'); $('sy').addEventListener('click', e => { if (e.target === $('sy')) $('sy').close(); }); $('sy').addEventListener('close', () => { $('y-word').value = ''; showBar(); }); $('y-see').onchange = e => { $('y-word').type = e.target.checked ? 'text' : 'password'; };
   $('y-word').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('y-do').firstChild.click(); } };

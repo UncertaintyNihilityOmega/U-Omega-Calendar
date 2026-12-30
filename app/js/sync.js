@@ -119,7 +119,7 @@
   const plain = t => String(t).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[1I]/g, 'L'), wifiKey = c => passKey('uomega-wifi|' + plain(c)); // the code is 80 random bits, so it needs no password beside it
   function start(store, links, { held, show, refresh }) {
     const S = { way: 'drive', phase: 'off', at: 0, msg: '', locked: [], code: '', seen: 0 }, way = { drive: files(x => links.drive.call(x)), wifi: homeFiles(x => links.wifi.call(x)) }, drive = Object.fromEntries(['list', 'get', 'put', 'del'].map(k => [k, (...a) => way[S.way][k](...a)]));
-    const code = codec(box), run = engine({ drive, store, code, held }); let timer = 0, busy = null, again = false, used = null, linking = false;
+    const code = codec(box), run = engine({ drive, store, code, held }); let timer = 0, busy = null, again = false, used = null, linking = false, first = 0, lively = 0; // first: the oldest change not sent yet. lively: until when to look often
     const tell = o => { Object.assign(S, o); show(S); };
     async function look() {
       const w = await links.wifi.status(); if (w.connected && w.code && w.code !== used) { await box.set(await wifiKey(w.code)); used = w.code; } // on the PC the code is always at hand
@@ -127,17 +127,17 @@
       S.way = 'drive'; S.code = ''; const l = await links.drive.status(); if (!l.ready) tell({ phase: 'setup' }); else if (!l.connected) tell({ phase: 'off', msg: l.error || '' }); else if (!await box.get()) tell({ phase: 'password' }); else return true; return false;
     }
     function sync() { // one at a time, also across windows
-      if (linking) return; clearTimeout(timer); if (busy) { again = true; return busy; }
+      if (linking) return; clearTimeout(timer); first = 0; if (busy) { again = true; return busy; }
       return busy = (async () => {
         try {
           if (!await look()) return; tell({ phase: 'busy' }); const job = () => run.round(), r = navigator.locks ? await navigator.locks.request('uomega-sync', { ifAvailable: true }, l => l ? job() : { later: true }) : await job();
-          if (r.changed) refresh(); if (r.locked?.length) tell({ phase: 'locked', locked: r.locked }); else tell({ phase: 'ok', msg: '', at: r.later ? S.at : Date.now() });
+          if (r.changed) { lively = Date.now() + 120000; refresh(); } if (r.locked?.length) tell({ phase: 'locked', locked: r.locked }); else tell({ phase: 'ok', msg: '', at: r.later ? S.at : Date.now() });
         } catch (e) { tell(e.signedOut ? { phase: 'off', msg: e.message } : { phase: 'error', msg: e.message }); }
-        finally { busy = null; const soon = again; again = false; if (!['setup', 'off', 'password'].includes(S.phase)) timer = setTimeout(sync, soon ? 1500 : document.hidden ? 300000 : S.way === 'wifi' ? 15000 : 60000); }
+        finally { busy = null; const soon = again; again = false; if (!['setup', 'off', 'password'].includes(S.phase)) timer = setTimeout(sync, soon ? 800 : document.hidden ? 300000 : S.phase === 'error' ? 20000 : S.way === 'wifi' || Date.now() < lively ? 5000 : 15000); }
       })();
     }
     const settle = async () => { linking = true; clearTimeout(timer); await busy; clearTimeout(timer); }; // a check that is still running must not undo a new connection
-    store.onEdit(() => { if (['ok', 'busy', 'error'].includes(S.phase)) { if (busy) again = true; else { clearTimeout(timer); timer = setTimeout(sync, 4000); } } }); // a moment after the last change
+    store.onEdit(() => { if (['ok', 'busy', 'error'].includes(S.phase)) { lively = Date.now() + 120000; if (busy) again = true; else { first ||= Date.now(); clearTimeout(timer); timer = setTimeout(sync, Math.max(0, Math.min(1200, first + 5000 - Date.now()))); } } }); // just after the last change, and every 5 seconds while somebody keeps typing
     addEventListener('uo-wifi', () => { if (S.way === 'wifi') sync(); }); // the phone has just brought something
     addEventListener('online', sync); addEventListener('focus', () => { if (Date.now() - S.at > 15000 && ['ok', 'error'].includes(S.phase)) sync(); });
     document.addEventListener('visibilitychange', () => { if (['ok', 'error'].includes(S.phase)) sync(); });

@@ -188,5 +188,6 @@
     return s + '</g>';
   }
 
-  G.UO = { noteKey, assignNotes, MONTHS, THEMES, W, H, RING, buildYear, layout, render, lettering, word };
+  const FIRST = 2027, yearNow = () => Math.max(FIRST, new Date().getFullYear()); // the calendar begins in 2027
+  G.UO = { FIRST, yearNow, noteKey, assignNotes, MONTHS, THEMES, W, H, RING, buildYear, layout, render, lettering, word };
 })(typeof window !== 'undefined' ? window : globalThis);

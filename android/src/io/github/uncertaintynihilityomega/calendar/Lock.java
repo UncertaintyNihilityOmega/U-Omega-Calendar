@@ -56,22 +56,25 @@ final class Lock {
     /** Has the user chosen another lock-screen picture since? Then theirs stays, and the setting turns itself off. */
     private static boolean replaced(Context c) { int mine = prefs(c).getInt("id", -1); return mine >= 0 && WallpaperManager.getInstance(c).getWallpaperId(SCREEN) != mine; }
 
+    /** Which year: always the fixed one, or (0) the current one, but not before the first. ring: the circle around this week. */
+    static void choose(Context c, int fixed, int first, boolean ring) { prefs(c).edit().putBoolean("ring", ring).putInt("fixed", fixed).putInt("first", first).apply(); }
+
     /** @return false if the setting has turned itself off */
     static synchronized boolean show(Context c) throws Exception {
         if (!on(c)) return false;
         if (replaced(c)) { prefs(c).edit().clear().apply(); cancel(c); return false; }
-        LocalDate today = LocalDate.now(); File jpg = new File(folder(c), today.getYear() + ".jpg"), json = new File(folder(c), today.getYear() + ".json"); nextDay(c);
+        LocalDate today = LocalDate.now(); int fixed = prefs(c).getInt("fixed", 0), year = fixed > 0 ? fixed : Math.max(prefs(c).getInt("first", 0), today.getYear()); File jpg = new File(folder(c), year + ".jpg"), json = new File(folder(c), year + ".json"); nextDay(c);
         if (!jpg.exists() || !json.exists()) return true; // the app draws it the next time it is opened
         BitmapFactory.Options o = new BitmapFactory.Options(); o.inMutable = true; o.inScaled = false; Bitmap b = BitmapFactory.decodeFile(jpg.getPath(), o); if (b == null) throw new IOException("The lock-screen picture is damaged");
-        JSONObject d = new JSONObject(new String(Notes.all(new FileInputStream(json)), StandardCharsets.UTF_8)); mark(new Canvas(b), d.getJSONObject("days").optJSONArray(today.toString()), (float) d.getDouble("line"));
+        JSONObject d = new JSONObject(new String(Notes.all(new FileInputStream(json)), StandardCharsets.UTF_8)); mark(new Canvas(b), d.getJSONObject("days").optJSONArray(today.toString()), (float) d.getDouble("line"), prefs(c).getBoolean("ring", true));
         WallpaperManager w = WallpaperManager.getInstance(c); if (!w.isWallpaperSupported() || !w.isSetWallpaperAllowed()) throw new IOException("This phone does not let apps change the lock screen");
         w.setBitmap(b, null, true, SCREEN); b.recycle(); prefs(c).edit().putInt("id", w.getWallpaperId(SCREEN)).putString("day", today.toString()).apply(); return true;
     }
 
     /** a = middle and size of the week, then the line of the day. */
-    private static void mark(Canvas canvas, JSONArray a, float line) throws Exception {
+    private static void mark(Canvas canvas, JSONArray a, float line, boolean ring) throws Exception {
         if (a == null) return; float mm = line / 1.3f; Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
-        p.setColor(0xffffd75e); p.setStrokeWidth(.5f * mm); p.setPathEffect(new DashPathEffect(new float[] {.1f * mm, 1.3f * mm}, 0)); canvas.drawCircle((float) a.getDouble(0), (float) a.getDouble(1), (float) a.getDouble(2), p); p.setPathEffect(null);
+        p.setColor(0xffffd75e); p.setStrokeWidth(.5f * mm); p.setPathEffect(new DashPathEffect(new float[] {.1f * mm, 1.3f * mm}, 0)); if (ring) canvas.drawCircle((float) a.getDouble(0), (float) a.getDouble(1), (float) a.getDouble(2), p); p.setPathEffect(null);
         Path s = new Path(); s.moveTo((float) a.getDouble(3), (float) a.getDouble(4)); for (int i = 5; i + 1 < a.length(); i += 2) s.lineTo((float) a.getDouble(i), (float) a.getDouble(i + 1));
         p.setColor(0xccffd75e); p.setStrokeWidth(2.6f * mm); p.setMaskFilter(new BlurMaskFilter(1.2f * mm, BlurMaskFilter.Blur.NORMAL)); canvas.drawPath(s, p); p.setMaskFilter(null);
         p.setColor(0xfffffdf2); p.setStrokeWidth(line); canvas.drawPath(s, p);

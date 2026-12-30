@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
             case "wifi.call": answer(id, true, Wifi.call(this, a).toString()); break;
             case "lock.on": runOnUiThread(() -> lockOn(id)); break;
             case "lock.picture": Lock.save(this, a.getInt("year"), Base64.decode(a.getString("picture"), Base64.DEFAULT), a.getJSONObject("days").toString()); answer(id, true, "true"); break;
-            case "lock.show": answer(id, true, String.valueOf(Lock.show(this))); break;
+            case "lock.show": Lock.choose(this, a.optInt("fixed"), a.optInt("first"), a.optBoolean("ring", true)); answer(id, true, String.valueOf(Lock.show(this))); break;
             case "lock.off": Lock.turnOff(this); answer(id, true, "true"); break;
             default: throw new IOException("unknown request");
         }

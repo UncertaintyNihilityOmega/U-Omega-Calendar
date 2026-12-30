@@ -21,6 +21,8 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - The bar is at the top. Settings is a gear. Theme and Settings are icons, not words.
 - Settings can hide the month names and the descriptions under the calendar.
 - Notes stay complete on every device; Google Drive only holds an encrypted copy to compare with. Sync must be secure and must never lose notes.
+- The lock screen shows the calendar in the middle and as big as in the app, although the clock lies over it (the user's choice). Its year is a setting. By default it is the year the app opens with (`yearNow` in `engine.js`: not before 2027).
+- The circle around this week is a setting.
 - Two ways to sync, one at a time, both optional: Google Drive, and home Wi-Fi (PC and phone directly).
 - The PC download makes its own icons: `START-HERE.vbs`.
 - `docs/google-drive-setup.md` is written for someone who does this for the first time. Keep it that way.

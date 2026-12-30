@@ -46,3 +46,9 @@
 - Settings on the phone no longer opens the keyboard.
 - The sync password explains itself, and the setup guide for Google Drive is now for beginners, step by step.
 - A privacy page.
+### Part 8: Lock screen and faster sync
+- The calendar fills the lock screen, in the middle, and shows the same year as the app, with the days you marked.
+- Settings has "Year on the lock screen": the current year, which moves on by itself, or one that you choose.
+- Settings can hide the circle around this week, in the calendar and on the lock screen.
+- Sync is faster: changes leave after about a second, and other devices look every 5 to 15 seconds instead of once a minute.
+- An app that stays open overnight moves on to the new day.

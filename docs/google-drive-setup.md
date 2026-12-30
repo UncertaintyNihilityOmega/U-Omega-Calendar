@@ -146,7 +146,7 @@ The sync password locks your notes before they leave your device. Use at least 1
 3. Choose **the same Google account** as on the PC, and allow it.
 4. Type **the same sync password** and press *Start syncing*.
 
-**Check:** write a word on one device. It appears on the other within about a minute while both calendars are open.
+**Check:** write a word on one device. It appears on the other within about 15 seconds while both calendars are open, and faster while you keep writing.
 
 # When something does not work
 
@@ -191,9 +191,9 @@ network), Windows allows Node.js, and the phone allows the app to use the Wi-Fi 
 
 # How the sync works
 
-Every device keeps its own complete notes. Drive only holds an encrypted copy that the devices compare with, a few
-seconds after you change something and once a minute while the calendar is open. Home Wi-Fi sync follows the same rules; there
-the encrypted copy is on your PC, and the phone looks every 15 seconds.
+Every device keeps its own complete notes. Drive only holds an encrypted copy that the devices compare with, a second
+or two after you change something, and every 5 to 15 seconds while the calendar is open. Home Wi-Fi sync follows the same rules; there
+the encrypted copy is on your PC, and both look every 5 seconds.
 
 | What happens | Result |
 |---|---|
