@@ -12,7 +12,7 @@
 <div class="tools" id="tools" role="toolbar" aria-label="Formatting"></div>
 <div class="page" id="page"><div id="sections"></div></div></section>
 <div id="toast" role="status" hidden></div>
-<dialog id="dlg" aria-labelledby="dt"><form method="dialog"><h2 id="dt">Settings</h2>
+<dialog id="dlg" aria-labelledby="dt"><form method="dialog"><h2 id="dt" tabindex="-1" autofocus>Settings</h2>
 <label>Title<input id="s-title" maxlength="40" autocomplete="off"></label>
 <fieldset><legend>First day of the week</legend><label class="pick"><input type="radio" name="fd" value="0">Sunday</label><label class="pick"><input type="radio" name="fd" value="1">Monday</label><p>Your notes and marked days keep their dates.</p></fieldset>
 <div class="turn"><label for="s-hold">How long to hold a week to open its notes</label><output id="s-sec" for="s-hold"></output><input type="range" id="s-hold" min="0.5" max="5" step="0.5"><label for="s-turn">How far the calendar turns when notes open</label><output id="s-deg" for="s-turn"></output><input type="range" id="s-turn" min="0" max="180" step="5"><label for="s-glass">How see-through the notes window is</label><output id="s-clear" for="s-glass"></output><input type="range" id="s-glass" min="0" max="100" step="5"><button type="button" id="s-try">Try it</button></div>
@@ -21,7 +21,7 @@
 <label class="sw"><input type="checkbox" id="s-move"><span>Moving sky<small>Turn off to save battery</small></span></label>
 <label class="sw"><input type="checkbox" id="s-lock" disabled><span>Calendar on lock screen<small id="s-lockwhy">Only in the Android app</small></span></label></div>
 <div class="row"><p id="s-where"></p><button type="button" id="s-sync">Google Drive sync</button></div><div class="row" id="s-get" hidden><p>Get the app</p><a class="btn" id="s-apk" href="../download/U-Omega-Calendar.apk" download>For Android</a><a class="btn" id="s-pc" href="https://github.com/UncertaintyNihilityOmega/U-Omega-Calendar/archive/refs/heads/main.zip" title="Unzip it, install Node.js, then double-click app/launch.vbs">For Windows</a></div><button class="main" value="ok">Done</button></form></dialog>
-<dialog id="sy" aria-labelledby="syt"><form method="dialog"><h2 id="syt">Google Drive sync</h2><p id="y-text" role="status"></p>
+<dialog id="sy" aria-labelledby="syt"><form method="dialog"><h2 id="syt" tabindex="-1" autofocus>Google Drive sync</h2><p id="y-text" role="status"></p>
 <div id="y-pass" hidden><label for="y-word">Sync password</label><input type="password" id="y-word" minlength="12" maxlength="200" autocomplete="off"><label class="pick"><input type="checkbox" id="y-see">Show it</label></div>
 <div class="row" id="y-do"></div><button class="main" value="ok">Close</button></form></dialog>
 <script src="js/font.js"></script><script src="js/engine.js"></script><script src="js/sky.js"></script><script src="js/tail.js"></script><script src="js/store.js"></script><script src="js/editor.js"></script><script src="js/sync.js"></script><script src="js/lock.js"></script><script src="js/app.js"></script>
