@@ -20,7 +20,8 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - No marks on weeks that have notes (the user found the dot confusing).
 - The bar is at the top. Settings is a gear. Theme and Settings are icons, not words.
 - Settings can hide the month names and the descriptions under the calendar.
-- Notes stay local on every device for now. If they are synced later, the user prefers Google Drive.
+- Notes stay complete on every device; Google Drive only holds an encrypted copy to compare with. Sync must be secure and must never lose notes.
+- The website's Settings offers the Android app and the PC version for download.
 - Notes: one file per year, all weeks of that year inside it.
 - Changelog versions are written like `0.1v Part 1`.
 
@@ -29,6 +30,9 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - `fonts/font-sheet.pdf`, `fonts/ttf/`: the 20 fonts. They are drawn by `tools/make-fonts.mjs`, not copied from any font.
 - `app/js/engine.js`: dates, ring positions, SVG drawing for any year. `app/js/sky.js`: the moving background.
 - `app/js/app.js`: calendar view, top bar, flight to a week, notes view. `editor.js`: the block editor. `store.js`: saving.
+- `app/js/sync.js`: joining (base, mine, theirs), encryption, Drive files. The rules are in `docs/google-drive-setup.md`. `drive.mjs` (PC) and `Drive.java` (Android) only add the key to a request; the page never sees it.
+- `android/`: a WebView around `app/`, plus notes as files, the Google account and the lock screen (`Lock.java`). The page draws the year once (`app/js/lock.js`); Java adds the mark for today after midnight.
+- `android/signing.jks`: private, not in git. Without it the Android app cannot be updated, and Google does not know it.
 - `server.mjs`: runs on this PC only (127.0.0.1), serves `app/` and saves `notes/<year>.json` and `notes/settings.json`. Closes itself a minute after the last window.
 - Without that server (a phone or a website) `store.js` saves in the browser instead.
 - A week's notes are filed under its Wednesday, which a Sunday week and the Monday week beside it share. That is why changing the first day moves nothing.
@@ -37,12 +41,14 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 ## Commands
 - `node tools/test.mjs`: engine self-test. Run it after every engine or font change.
 - `node tools/apptest.mjs [folder for pictures]`: drives the real app in a hidden Chrome with its own temporary notes. Run it after every app change.
+- `node tools/synctest.mjs`: rules of the sync with pretend devices. Run it after every change to `sync.js`.
+- `android/build.ps1 [-Tools <folder>] [-Install]`: builds `download/U-Omega-Calendar.apk`. Run it after every app change, before a push.
 - `node tools/make-fonts.mjs`, then `python tools/build_ttf.py`: rebuild the fonts.
 - `node tools/render.mjs 2027 <font number>`: calendar PDF. `node tools/render.mjs fonts`: font sheet. Add `--png <file>` for a picture.
 
 ## Environment
-- Windows 10, Node 24, Python 3.14 with fontTools. No Android SDK; Java is version 8, too old for Android builds.
-- The Ω in the folder name works. `WScript.Shell` cannot write it, so the launcher script uses the Unicode shell interface.
+- Windows 10, Node 24, Python 3.14 with fontTools. The Android tools are downloaded by `android/build.ps1`; the installed Java 8 is too old.
+- The Android tools cannot open a folder with Ω in its name, so the project folder is called `U-Omega-Calendar`. The app keeps the name UΩ Calendar.
 - `.gitignore` keeps `notes/` and other people's pictures out.
 - Some graphics drivers lose the fill of one very long SVG path, so text is drawn word by word.
 - Repository: https://github.com/UncertaintyNihilityOmega/U-Omega-Calendar, public. GitHub Pages serves the `main` branch from the root; `index.html` there forwards to `app/`. Every push publishes.

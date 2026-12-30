@@ -5,3 +5,7 @@ tools/.build/
 Inspiration/
 *.lnk
 node_modules/
+# Android: downloaded tools, and the private key that signs the app
+android/.tools/
+android/build/
+*.jks

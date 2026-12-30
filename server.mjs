@@ -1,8 +1,10 @@
 // UΩ Calendar on this PC: serves the app to this computer only and keeps the notes as files.
 //   notes/2027.json    everything written in 2027, all weeks in one file
 //   notes/settings.json
+//   notes/backup/      a copy from before each time the sync changed something
+//   notes/.sync/       what the sync remembers, and the locked key for Google Drive
 // Started by "UΩ Calendar.lnk". It closes itself a minute after the last window is closed.
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { spawn } from 'node:child_process';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { spawn } from 'node:child_process'; import { makeDrive } from './drive.mjs';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), APP = path.join(ROOT, 'app');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const PORT = +arg('--port', 47270), DATA = path.resolve(arg('--data', path.join(ROOT, 'notes'))), OPEN = process.argv.includes('--open'), STAY = process.argv.includes('--stay');
@@ -13,12 +15,19 @@ function read(file, empty) { // a missing file is empty; a damaged one is an err
   let t; try { t = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return empty; throw e; }
   return JSON.parse(t);
 }
-function write(file, data) { fs.mkdirSync(DATA, { recursive: true }); const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(data, null, 1)); fs.renameSync(tmp, file); }
+function write(file, data) { fs.mkdirSync(path.dirname(file), { recursive: true }); const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(data, null, 1)); fs.renameSync(tmp, file); }
 export function applyPatch(year, patch) { // only the weeks and days in the patch change
   if (patch.weeks) for (const [k, w] of Object.entries(patch.weeks)) if (/^\d{4}-\d\d-\d\d$/.test(k)) { if (w && Array.isArray(w.blocks) && w.blocks.length) year.weeks[k] = w; else delete year.weeks[k]; }
   if (patch.done) for (const [k, v] of Object.entries(patch.done)) if (/^\d{4}-\d\d-\d\d$/.test(k)) { if (v) year.done[k] = 1; else delete year.done[k]; }
   return year;
 }
+
+function backup(y) { // the last 30 copies are kept
+  const dir = path.join(DATA, 'backup'), from = path.join(DATA, y + '.json'); if (!fs.existsSync(from)) return; fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(from, path.join(dir, `${y} ${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}.json`)); fs.readdirSync(dir).filter(f => /^\d{4} [\d-]+\.json$/.test(f)).sort((a, b) => a.slice(5) < b.slice(5) ? -1 : 1).slice(0, -30).forEach(f => fs.rmSync(path.join(dir, f)));
+}
+const browse = url => { if (process.platform === 'win32') spawn('rundll32', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref(); }, GOOGLE = arg('--google', '');
+const drive = makeDrive({ dir: DATA, port: () => server.address().port, google: GOOGLE, open: GOOGLE ? url => fetch(url).catch(() => {}) : browse });
 
 const streams = new Set(); let bye = null;
 const maybeQuit = () => { clearTimeout(bye); if (!STAY && !streams.size) bye = setTimeout(() => process.exit(0), 60000); };
@@ -30,14 +39,20 @@ const server = http.createServer((q, r) => {
   let p; try { p = decodeURIComponent(new URL(q.url, 'http://x').pathname); } catch { return send(400, { error: 'bad address' }); }
   if (p === '/api/ping') return send(200, { app: 'uomega-calendar' });
   if (p === '/api/alive') { r.writeHead(200, { ...HEAD, 'Content-Type': 'text/event-stream' }); r.write(':\n\n'); streams.add(r); clearTimeout(bye); q.on('close', () => { streams.delete(r); maybeQuit(); }); return; }
-  const m = p.match(/^\/api\/(settings|notes\/(\d{4}))$/);
+  if (p === '/oauth' && q.method === 'GET') return void drive.callback(new URL(q.url, 'http://x').searchParams).then(t => send(200, `<!DOCTYPE html><meta charset="utf-8"><title>UΩ Calendar</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#050b22;color:#e6eeff;font:20px Segoe UI,sans-serif"><p>${t}</p>`, 'text/html'));
+  if (p === '/api/years' && q.method === 'GET') return send(200, fs.existsSync(DATA) ? fs.readdirSync(DATA).filter(f => /^\d{4}\.json$/.test(f)).map(f => +f.slice(0, 4)) : []);
+  if (p === '/api/drive/status' && q.method === 'GET') return void drive.status().then(s => send(200, s));
+  const act = p.match(/^\/api\/(drive\/(connect|disconnect|call)|backup\/(\d{4}))$/);
+  const m = p.match(/^\/api\/(settings|sync|notes\/(\d{4}))$/) || act;
   if (m) {
-    const file = path.join(DATA, (m[2] || 'settings') + '.json'), empty = m[2] ? { year: +m[2], version: 1, done: {}, weeks: {} } : {};
+    const file = path.join(DATA, m[1] === 'sync' ? '.sync/state.json' : (m[2] || 'settings') + '.json'), empty = m[2] && !act ? { year: +m[2], version: 1, done: {}, weeks: {} } : {};
     const run = f => { try { f(); } catch (e) { console.error(e); send(500, { error: `${path.basename(file)} could not be read or saved` }); } };
-    if (q.method === 'GET') return run(() => send(200, read(file, empty)));
+    if (q.method === 'GET' && !act) return run(() => send(200, read(file, empty)));
     if (q.method !== 'POST' || !/^application\/json/.test(q.headers['content-type'] || '')) return send(405, { error: 'not allowed' });
     const parts = []; let size = 0; q.on('data', c => { size += c.length; if (size > 2e7) q.destroy(); else parts.push(c); });
-    q.on('end', () => { let b; try { b = JSON.parse(Buffer.concat(parts)); } catch { return send(400, { error: 'bad data' }); } run(() => { const now = read(file, empty); write(file, m[2] ? applyPatch(now, b) : { ...now, ...b }); send(200, { ok: true }); }); });
+    q.on('end', () => { let b; try { b = JSON.parse(Buffer.concat(parts)); } catch { return send(400, { error: 'bad data' }); }
+      if (act) return act[3] ? run(() => { backup(act[3]); send(200, { ok: true }); }) : void drive[act[2]](b).then(x => send(200, x || { ok: true }), e => send(500, { error: e.message }));
+      run(() => { if (m[1] === 'sync') write(file, b); else { const now = read(file, empty); write(file, m[2] ? applyPatch(now, b) : { ...now, ...b }); } send(200, { ok: true }); }); });
     return;
   }
   if (q.method !== 'GET') return send(405, { error: 'not allowed' });

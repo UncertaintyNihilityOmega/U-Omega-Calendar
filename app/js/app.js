@@ -2,7 +2,7 @@
 (async function () {
   'use strict';
   const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)');
-  const S = { title: 'UΩ Calendar', firstDay: 0, theme: 0, moving: true, months: true, legend: true, turn: 120, glass: 55, hold: 2.5, zoom: 1 }, Store = UO_store;
+  const S = { title: 'UΩ Calendar', firstDay: 0, theme: 0, moving: true, months: true, legend: true, turn: 120, glass: 55, hold: 2.5, lock: false, zoom: 1 }, Store = UO_store;
   const saved = await Store.init(); for (const k in S) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
   const saveSettings = () => Store.settings(S), now = new Date(), today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   let year = Math.max(2027, +today.slice(0, 4)), data = null, R = null, view = 'calendar', week = 0, editors = [];
@@ -75,7 +75,7 @@
   // ---------- marking days ----------
   function dayButtons(host, i) {
     const w = R.year.weeks[i], T = UO.THEMES[S.theme]; host.replaceChildren();
-    [...w.extras.map(d => [d, 1]), ...w.days.map(d => [d, 0])].forEach(([d, x]) => { const b = document.createElement('button'); b.type = 'button'; if (x) b.className = 'x'; b.style.setProperty('--c', d.month % 2 ? T.even : T.odd); b.innerHTML = `<small>${WD[d.wd]}</small>${d.day}`; b.setAttribute('aria-pressed', !!data.done[d.date]); b.setAttribute('aria-label', `${WD[d.wd]} ${d.day} ${MON[d.month]} done`); b.onclick = () => { const on = !data.done[d.date]; Store.setDone(year, d.date, on); b.setAttribute('aria-pressed', on); draw(); }; host.append(b); });
+    [...w.extras.map(d => [d, 1]), ...w.days.map(d => [d, 0])].forEach(([d, x]) => { const b = document.createElement('button'); b.type = 'button'; if (x) b.className = 'x'; b.style.setProperty('--c', d.month % 2 ? T.even : T.odd); b.innerHTML = `<small>${WD[d.wd]}</small>${d.day}`; b.setAttribute('aria-pressed', !!data.done[d.date]); b.setAttribute('aria-label', `${WD[d.wd]} ${d.day} ${MON[d.month]} done`); b.onclick = () => { const on = !data.done[d.date]; Store.setDone(year, d.date, on); b.setAttribute('aria-pressed', on); draw(); lockSoon(); }; host.append(b); });
   }
   let opener = -1;
   function openCard(i, focus) {
@@ -108,7 +108,7 @@
   function fill(i) {
     const w = R.year.weeks[i], keys = UO.assignNotes(R.year, Object.keys(data.weeks))[i]; $('nt').textContent = `Week ${i + 1}, ${range(w, true)}`; $('nt').title = `Week ${i + 1}, ${range(w)}`; $('wp').disabled = i === 0; $('wn').disabled = i === R.year.weeks.length - 1;
     const host = $('sections'); host.replaceChildren(); active = null; $('page').scrollTop = 0;
-    editors = keys.map((key, n) => { const s = document.createElement('div'); s.className = 'sec'; if (n) { const d = new Date(key + 'T00:00Z'), h = document.createElement('h3'); h.className = 'from'; h.textContent = `Also here: the week of ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; s.append(h); } const b = document.createElement('div'); s.append(b); host.append(s); const y = year, ed = new UO_Editor(b, data.weeks[key]?.blocks, () => Store.setWeek(y, key, ed.value())); b.addEventListener('focusin', () => { active = ed; }); return ed; }); active = editors[0];
+    editors = keys.map((key, n) => { const s = document.createElement('div'); s.className = 'sec'; if (n) { const d = new Date(key + 'T00:00Z'), h = document.createElement('h3'); h.className = 'from'; h.textContent = `Also here: the week of ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; s.append(h); } const b = document.createElement('div'); s.append(b); host.append(s); const y = year, ed = new UO_Editor(b, data.weeks[key]?.blocks, () => Store.setWeek(y, key, ed.value())); b.addEventListener('focusin', () => { active = ed; }); ed.week = key; return ed; }); active = editors[0];
   }
   let active = null;
   async function step(d) { const i = week + d; if (view !== 'notes' || i < 0 || i >= R.year.weeks.length) return; UO_closeMenu(); await Store.flush(); cal.querySelector('.week.focus')?.classList.remove('focus'); week = i; cal.querySelector(`[data-week="${i}"]`).classList.add('focus'); pose(i, 1); if (!S.moving) sky.draw(performance.now() / 1000); fill(i); }
@@ -130,24 +130,60 @@
   const showBar = (ms = 3500) => { if (view !== 'calendar') return; bar.classList.remove('up'); clearTimeout(barTimer); barTimer = setTimeout(function wait() { if (bar.matches(':hover') || bar.querySelector(':focus-visible') || $('dlg').open) barTimer = setTimeout(wait, 1000); else bar.classList.add('up'); }, ms); };
   const nearTop = e => { if (e.clientY < 80) showBar(); }; addEventListener('pointermove', nearTop); addEventListener('pointerdown', nearTop); bar.addEventListener('focusin', () => showBar());
   $('yp').onclick = () => goYear(year - 1); $('yn').onclick = () => goYear(year + 1);
-  $('theme').onclick = () => { const n = UO.THEMES.length; S.theme = (S.theme + 1) % n; saveSettings(); names(); draw(); toast(n === 1 ? `${UO.THEMES[0].name} is the only theme for now` : UO.THEMES[S.theme].name); };
+  $('theme').onclick = () => { const n = UO.THEMES.length; S.theme = (S.theme + 1) % n; saveSettings(); names(); draw(); lockSoon(); toast(n === 1 ? `${UO.THEMES[0].name} is the only theme for now` : UO.THEMES[S.theme].name); };
 
   // ---------- settings ----------
   function glass() { $('notes').style.setProperty('--a', 1 - S.glass / 100); $('s-clear').textContent = S.glass + '%'; } glass();
-  $('settings').onclick = () => { $('s-title').value = S.title; document.querySelector(`[name=fd][value="${S.firstDay}"]`).checked = true; $('s-move').checked = S.moving; $('s-glass').value = S.glass; glass(); $('s-hold').value = S.hold; $('s-sec').textContent = S.hold + ' s'; $('s-turn').value = S.turn; $('s-deg').textContent = S.turn + '°'; $('s-months').checked = S.months; $('s-legend').checked = S.legend; $('s-where').textContent = Store.onDisk ? 'Notes are saved in the notes folder of the app, one file for each year.' : 'Notes are saved on this device, in this browser.'; $('dlg').showModal(); };
+  $('settings').onclick = () => { $('s-title').value = S.title; document.querySelector(`[name=fd][value="${S.firstDay}"]`).checked = true; $('s-move').checked = S.moving; $('s-glass').value = S.glass; glass(); $('s-hold').value = S.hold; $('s-sec').textContent = S.hold + ' s'; $('s-turn').value = S.turn; $('s-deg').textContent = S.turn + '°'; $('s-months').checked = S.months; $('s-legend').checked = S.legend; $('s-lock').checked = S.lock; $('s-where').textContent = Store.app ? 'Notes are saved in this app, one file for each year.' : Store.onDisk ? 'Notes are saved in the notes folder of the app, one file for each year.' : 'Notes are saved on this device, in this browser.'; $('dlg').showModal(); };
+  $('s-get').hidden = Store.onDisk || Store.app; // downloads: only on the website
+  $('s-pc').onclick = () => toast('Unzip it, install Node.js, then double-click app/launch.vbs');
   $('s-title').oninput = e => { S.title = e.target.value.trim() || 'UΩ Calendar'; names(); saveSettings(); };
-  document.querySelectorAll('[name=fd]').forEach(r => { r.onchange = () => { S.firstDay = +r.value; saveSettings(); draw(); }; }); 
+  document.querySelectorAll('[name=fd]').forEach(r => { r.onchange = () => { S.firstDay = +r.value; saveSettings(); draw(); lockSoon(); }; }); 
   $('s-hold').oninput = e => { S.hold = +e.target.value; $('s-sec').textContent = S.hold + ' s'; }; $('s-hold').onchange = saveSettings;
   $('s-turn').oninput = e => { S.turn = +e.target.value; $('s-deg').textContent = S.turn + '°'; }; $('s-turn').onchange = saveSettings; $('s-glass').oninput = e => { S.glass = +e.target.value; glass(); }; $('s-glass').onchange = saveSettings; $('s-try').onclick = () => { $('dlg').close(); openNotes(week); };
-  for (const k of ['months', 'legend']) $('s-' + k).onchange = e => { S[k] = e.target.checked; saveSettings(); draw(); };
+  for (const k of ['months', 'legend']) $('s-' + k).onchange = e => { S[k] = e.target.checked; saveSettings(); draw(); lockSoon(); };
   $('s-move').onchange = e => { S.moving = e.target.checked; saveSettings(); };
   $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); }); $('dlg').addEventListener('close', () => showBar());
 
+  // ---------- today's calendar on the lock screen (Android app) ----------
+  let lockTimer = 0; const lockSoon = () => { if (!S.lock || !window.UO_ask) return; clearTimeout(lockTimer); lockTimer = setTimeout(() => lockNow().catch(e => toast(e.message)), 1500); };
+  async function lockNow() { const t = new Date(), y = t.getFullYear(), [w, h] = JSON.parse(UOApp.screen()); for (const q of t.getMonth() > 9 ? [y, y + 1] : [y]) { const p = await UO_lockPicture(q, S, (await Store.year(q)).done, w, h); await UO_ask('lock.picture', { year: q, picture: p.picture, days: p.days }); } if (!await UO_ask('lock.show')) { S.lock = false; saveSettings(); } }
+  if (window.UO_ask) { $('s-lock').disabled = false; $('s-lockwhy').textContent = 'Your own picture returns when you turn it off'; }
+  $('s-lock').onchange = async e => { const box = e.target, on = box.checked; box.disabled = true; try { if (on) { if (!await UO_ask('lock.on')) { box.checked = false; return; } S.lock = true; await lockNow(); toast('The calendar is on your lock screen'); } else { await UO_ask('lock.off'); S.lock = false; toast('Your old lock screen is back'); } } catch (x) { S.lock = box.checked = false; toast(x.message); } finally { box.disabled = false; saveSettings(); } };
+
+  // ---------- Google Drive ----------
+  const link = window.UO_ask ? { status: () => UO_ask('drive.status'), connect: () => UO_ask('drive.connect'), disconnect: () => UO_ask('drive.disconnect'), call: x => UO_ask('drive.call', x) } : Store.onDisk ? {
+    status: () => fetch('/api/drive/status').then(r => r.json()), send: (what, x = {}) => fetch('/api/drive/' + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; }), call(x) { return this.send('call', x); }, disconnect() { return this.send('disconnect'); },
+    async connect() { await this.send('connect'); for (;;) { await new Promise(r => setTimeout(r, 1200)); const s = await this.status(); if (s.connected) return; if (!s.waiting) throw new Error(s.error || 'The sign-in took too long'); } } } : null;
+  let sync = null; const ask = {
+    none: ['The website keeps its notes in this browser only. Sync works between the PC app and the Android app.'],
+    setup: ['Google has to know this app once before it lets it in. The steps are in the file docs/google-drive-setup.md. After that, open this window again.', ['Check again', () => sync.sync()]],
+    off: ['Google opens in your browser and asks you. The calendar can only use its own hidden folder, never your other files.', ['Connect', () => sync.connect()]],
+    waiting: ['Waiting for you to finish on Google’s page…'],
+    password: ['Your notes are encrypted with this password before they leave this device. Use the same one on every device. Write it down: nobody can recover it, not even Google.', ['Start syncing', () => { const w = $('y-word').value; if (w.trim().length < 12) { $('y-text').textContent = 'Please use at least 12 characters. A few random words are easy to remember and hard to guess.'; return $('y-word').focus(); } $('y-word').value = ''; sync.password(w); }], ['Disconnect', () => sync.disconnect()]],
+    busy: ['Comparing with Google Drive…'],
+    ok: ['', ['Sync now', () => sync.sync()], ['Disconnect', () => sync.disconnect()]],
+    error: ['', ['Try again', () => sync.sync()], ['Disconnect', () => sync.disconnect()]],
+    locked: ['', ['Enter the password again', () => sync.forget()], ['Replace the copy in Drive', e => { if (e.target.dataset.sure) sync.replace(); else { e.target.dataset.sure = 1; e.target.textContent = 'Really replace it with the notes on this device?'; } }]],
+  };
+  let shown = ''; function showSync(s) {
+    const p = s?.phase || 'none', [text, ...buttons] = ask[p], extra = p === 'ok' ? `Synced${s.at ? ' at ' + new Date(s.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}. Your notes are encrypted before they leave this device.` : p === 'error' ? `${s.msg}. Your notes are safe on this device, and the calendar tries again by itself.` : p === 'locked' ? `The copy of ${s.locked.join(', ')} in Google Drive could not be opened. It was made with another password, or it is damaged. Nothing was changed, and your notes on this device are safe.` : '';
+    $('y-text').textContent = [s?.msg && p !== 'error' ? s.msg : '', extra || text].filter(Boolean).join('\n\n'); $('s-sync').textContent = { ok: 'Drive sync: on', busy: 'Drive sync: on', error: 'Drive sync: waiting', locked: 'Drive sync: needs you' }[p] || 'Google Drive sync'; if (shown === p) return; shown = p;
+    $('y-pass').hidden = p !== 'password'; $('y-do').replaceChildren(...buttons.map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; return b; })); if (p === 'locked' && !$('sy').open) toast('Google Drive sync needs you: see Settings');
+  }
+  $('s-sync').onclick = () => { $('dlg').close(); shown = ''; showSync(sync?.state); $('sy').showModal(); }; $('sy').addEventListener('click', e => { if (e.target === $('sy')) $('sy').close(); }); $('sy').addEventListener('close', () => { $('y-word').value = ''; showBar(); }); $('y-see').onchange = e => { $('y-word').type = e.target.checked ? 'text' : 'password'; };
+  $('y-word').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('y-do').firstChild.click(); } };
+  let composing = false; addEventListener('compositionstart', () => { composing = true; }, true); addEventListener('compositionend', () => { composing = false; }, true);
+  const refresh = () => { if (view === 'moving') return setTimeout(refresh, 300); if (view === 'notes') { const keys = UO.assignNotes(R.year, Object.keys(data.weeks))[week]; editors.forEach(e => e.update(data.weeks[e.week]?.blocks)); if (keys.join() !== editors.map(e => e.week).join() && !$('sections').contains(document.activeElement)) fill(week); } draw(); lockSoon(); };
+  // Android's back button: closes what is open; false = nothing was open, leave the app
+  window.UO_back = () => { for (const d of ['sy', 'dlg']) if ($(d).open) { $(d).close(); return true; } if (!$('card').hidden) { closeCard(); return true; } if (view === 'calendar') return false; UO_closeMenu(); closeNotes(); return true; };
+
   let toastTimer = 0; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 3200); } function hideToast() { $('toast').hidden = true; }
   addEventListener('keydown', async e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return; e.preventDefault(); if (e.repeat) return; await Store.flush(); if (Store.state !== 'error') toast('Saved'); }, true); // Ctrl+S
-  addEventListener('keydown', e => { if (e.key !== 'Escape' || $('dlg').open) return; if (!$('card').hidden) { closeCard(); cal.querySelector(`[data-week="${opener}"]`)?.focus({ preventScroll: true }); } else closeNotes(); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || $('dlg').open || $('sy').open) return; if (!$('card').hidden) { closeCard(); cal.querySelector(`[data-week="${opener}"]`)?.focus({ preventScroll: true }); } else closeNotes(); });
   let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { sky.resize(); closeCard(); draw(); if (view === 'notes') pose(week, 1); else place(); }, 120); });
   await goYear(year); if (!data) toast('The notes file could not be opened. Nothing was changed.');
   await new Promise(r => setTimeout(r, 30)); const ready = UO_liveSky($('sky'), { light: .8 }); await ready.ready; sky = ready; sky.resize(); UO_tail($('tail')); $('sky').classList.add('on'); $('sky').dataset.ms = Math.round(performance.now()); showBar(6000);
-  if (!Store.onDisk && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); // on the website: opens without internet too
+  if (link) { sync = UO_sync.start(Store, link, { show: showSync, refresh, held: () => composing || document.body.classList.contains('dragging') || view === 'moving' }); sync.sync(); } lockSoon();
+  if (!Store.onDisk && !Store.app && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); // on the website: opens without internet too
 })();

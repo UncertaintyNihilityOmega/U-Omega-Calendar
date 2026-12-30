@@ -35,3 +35,8 @@
 - Ctrl+S saves your notes.
 - Hiding the descriptions also hides the small arrow and the hint in the window of a week.
 - Gone: zoom on double-click, and the yellow dot on weeks with notes.
+### Part 6: Android and Google Drive
+- An Android app. It can put today's calendar on your lock screen, move the mark at midnight, and bring your old picture back.
+- Google Drive sync between the PC and the Android app. Notes are encrypted before they leave your device, and changes from both sides are joined.
+- A copy of your notes is kept before the sync changes anything.
+- The website's Settings has buttons to download the app for Android and Windows.

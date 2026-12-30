@@ -165,6 +165,10 @@
         this.turn(b, what);
       }, 'Block options');
     }
+    update(blocks) { // the sync changed this week: show it, and leave the caret where it was
+      const next = (blocks || []).map(cleanBlock); if (JSON.stringify(next) === JSON.stringify(this.value())) return; const a = document.activeElement?.closest?.('.blk'), id = a && this.root.contains(a) ? a.dataset.id : null, off = id && selection(a.querySelector('.txt') || a)?.[0];
+      this.blocks = next.length ? next : [this.make()]; this.undo = []; this.redo = []; this.typed = 0; this.render(id && this.index(id) >= 0 ? id : undefined, off || 0);
+    }
     focusEnd() { const b = this.blocks.at(-1); if (b.type === 'hr' || b.html) { this.snap(); const n = this.make(); this.blocks.push(n); this.commit(n.id); } else select(this.text(b.id) || this.root, 0); }
   }
   G.UO_Editor = Editor; G.UO_COLORS = COLORS; G.UO_closeMenu = closeMenu;

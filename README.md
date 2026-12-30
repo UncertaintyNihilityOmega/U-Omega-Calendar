@@ -6,11 +6,14 @@ open its notes, with to-dos, lists, headings, toggles and coloured text.
 
 **Open it:** https://uncertaintynihilityomega.github.io/U-Omega-Calendar/app/
 
-**On a phone:** open the link, then choose "Add to Home screen" in the browser menu. After the first visit it also
-opens without internet.
+**On Android:** download the [app](https://uncertaintynihilityomega.github.io/U-Omega-Calendar/download/U-Omega-Calendar.apk)
+(also in Settings on the website). It can show today's calendar on your lock screen. Android asks you to allow the
+installation, because the app is not from the Play Store. On other phones, open the link above and choose "Add to Home
+screen": after the first visit it also opens without internet.
 
-**On a PC, with your notes as files:** download the repository, install [Node.js](https://nodejs.org) 18 or newer,
-run `node server.mjs --open`.
+**On a PC, with your notes as files:** download the
+[repository](https://github.com/UncertaintyNihilityOmega/U-Omega-Calendar/archive/refs/heads/main.zip), unzip it, install
+[Node.js](https://nodejs.org) 18 or newer, and double-click `app/launch.vbs`.
 
 ![The calendar for 2027](docs/calendar.png)
 
@@ -40,12 +43,14 @@ half done: carry on from the next star.
 
 ## Where your notes are
 
-Your notes never leave your device. There is no account and no tracking.
+Your notes stay on your device. There is no account and no tracking. If you turn on Google Drive sync, an encrypted copy
+goes to a hidden folder in your own Drive: [how it works and how to set it up](docs/google-drive-setup.md).
 
 | Opened from | Notes are saved in |
 |---|---|
 | The website | that browser, on that device. Clearing the browser's site data deletes them |
 | `server.mjs` on a PC | `notes/<year>.json`, one file for each year. Git ignores this folder |
+| The Android app | its private folder, one file for each year. Uninstalling the app deletes them |
 
 ## State
 
@@ -54,8 +59,8 @@ Your notes never leave your device. There is no account and no tracking.
 | Calendar for any year from 1970 to 2199 | complete |
 | Week notes | complete |
 | Website, installable, works offline | complete |
-| Android app with today's calendar on the lock screen | planned |
-| Notes shared between phone and PC | planned |
+| Android app with today's calendar on the lock screen | first version, not yet tried on many phones |
+| Google Drive sync between the PC and the Android app | first version, needs a [one-time setup](docs/google-drive-setup.md) |
 | More themes | planned |
 
 What changed: [CHANGELOG.md](CHANGELOG.md). Build queue: [ROADMAP.md](ROADMAP.md).
@@ -69,7 +74,9 @@ Requirements: Node 22+ and Chrome or Edge; Python 3 with `fonttools` for the fon
 |---|---|
 | `node server.mjs --open` | opens the app and saves notes as files |
 | `node tools/test.mjs` | engine self-test: dates, positions, labels and note filing for every year |
-| `node tools/apptest.mjs` | uses the real app in a hidden browser: mouse, touch, keyboard, files, website, offline |
+| `node tools/apptest.mjs` | uses the real app in a hidden browser: mouse, touch, keyboard, files, website, offline, sync |
+| `node tools/synctest.mjs` | the rules of the sync: many devices writing at once, accidents, encryption |
+| `android/build.ps1` | builds the Android app without Android Studio |
 | `node tools/render.mjs 2027` | prints the calendar of a year to PDF |
 | `node tools/make-fonts.mjs` | draws the 20 fonts; then `python tools/build_ttf.py` makes the font files |
 | `node tools/make-sky.mjs` | paints the sky picture |
@@ -80,8 +87,9 @@ Requirements: Node 22+ and Chrome or Edge; Python 3 with `fonttools` for the fon
 
 | Path | What |
 |---|---|
-| `app/` | the app: `js/engine.js` (years, positions, drawing), `js/sky.js` (the sky, moving the picture `sky.webp`), `js/editor.js` (notes), `js/store.js` (saving), `js/app.js` (everything you touch) |
-| `server.mjs` | the small local server for the PC |
+| `app/` | the app: `js/engine.js` (years, positions, drawing), `js/sky.js` (the sky, moving the picture `sky.webp`), `js/editor.js` (notes), `js/store.js` (saving), `js/sync.js` (joining and encrypting notes), `js/lock.js` (lock-screen picture), `js/app.js` (everything you touch) |
+| `server.mjs`, `drive.mjs` | the small local server for the PC, and its way to Google Drive |
+| `android/`, `download/` | the source of the Android app, and the app |
 | `fonts/` | the 20 fonts drawn for this project, with a [sheet](fonts/font-sheet.pdf) showing them all |
 | `docs/u-omega-calendar.pdf` | the calendar as a page to print |
 | `tools/` | tests and generators |
