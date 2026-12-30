@@ -80,7 +80,7 @@
 - Sync: a week whose lines were all deleted, each on a different device, now disappears instead of staying empty.
 ### Part 14: Cherry, backup, iPhone and Mac
 - A sixth theme, Cherry. Settings lets you choose its background and its flowers, in any pair.
-- Backgrounds: Cherry Rain, The Painted Garden, Peace at the Lake, The Petal Raft and Night of Lanterns. Paint blooms, lanterns light up, petals slide aside, and koi dart away from a click.
+- Backgrounds: Cherry Rain, The Painted Garden, Peace at the Lake, The Petal Raft and Night of Lanterns. Paint blooms, lanterns light up, petals slide aside, and koi dart away from a click and come back in from the other side.
 - Flowers: Eightfold (the usual one), Ink and Water, Coral Heart and Moonlit.
 - Settings can save all notes to a file and load them again. Loading joins the notes and deletes nothing. This is also the way to move notes from the website to the PC, the Mac or the phone.
 - Notes: select text across several lines with the mouse, with Shift and the arrows, or with Ctrl+A twice. Then delete, copy, colour, make bold, move in or turn into a list. On a phone, a new button gives two handles to pull and a small bar.

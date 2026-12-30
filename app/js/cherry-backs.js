@@ -37,19 +37,20 @@ function raft(A) {
     } }
   const n = Math.round(6 + 10 * A); for (let i = 0; i < n; i++) out.push({ x: (h1(i + 3, 8) - .5) * (A + .14), y: ((i + h1(i, 3)) / n - .5) * 1.1, turn: h1(i, 5) * 6.283, size: (wide ? 1 : .75) * (.024 + .014 * h1(i, 6)), kind: -1 - i % 4, light: 1, shade: 1.1, flow: 1 }); return out;
 }
-/** two koi with a mind of their own: they wander, keep apart, and dart away from a tap */
+/** two koi with a mind of their own: they wander, keep apart, and dart away from a tap; one that leaves the picture comes in from the other side */
 function koi() {
   const F = new Float32Array(8), G = new Float32Array(4), wrap = v => Math.atan2(Math.sin(v), Math.cos(v)); let fish = null, t = 0;
   return { get fish() { return fish; },
     step(dt, A) {
-      const X = A / 2 - (A > 1.1 ? .16 : .10), Y = .37, some = k => (Math.random() * 2 - 1) * k; t += dt; fish ||= [0, 1].map(i => ({ x: A > 1.1 ? (i ? -.38 : .36) * A : (i ? -.1 : .08), y: A > 1.1 ? (i ? -.1 : .06) : (i ? .22 : -.2), a: i ? .3 : 2.5, v: .06, w: 0, beat: i * 2, fear: 0, away: 0, to: null, until: 0 }));
+      const X = A / 2 - (A > 1.1 ? .16 : .10), Y = .37, body = A > 1.1 ? .18 : .135, some = k => (Math.random() * 2 - 1) * k; t += dt; fish ||= [0, 1].map(i => ({ x: A > 1.1 ? (i ? -.38 : .36) * A : (i ? -.1 : .08), y: A > 1.1 ? (i ? -.1 : .06) : (i ? .22 : -.2), a: i ? .3 : 2.5, v: .06, w: 0, beat: i * 2, fear: 0, away: 0, to: null, until: 0 }));
       fish.forEach((f, i) => {
         const o = fish[1 - i], gap = Math.hypot(f.x - o.x, f.y - o.y); let want, go; f.fear = Math.max(0, f.fear - dt);
         if (f.fear) { want = f.away; go = .85 * Math.min(1, f.fear / .9); }
         else { if (!f.to || t > f.until || Math.hypot(f.to[0] - f.x, f.to[1] - f.y) < .09) { f.to = [some(X), some(Y)]; f.until = t + 9 + Math.random() * 9; } // a new place to look at
           want = Math.atan2(f.to[1] - f.y, f.to[0] - f.x) + .45 * Math.sin(t * .55 + i * 2.4); if (gap < .2) want = f.a + wrap(Math.atan2(f.y - o.y, f.x - o.x) - f.a) * .7; go = .062 + .026 * Math.sin(t * .37 + i * 3) + .02 * (1 - i); if (Math.abs(f.x) > A / 2 - .03 || Math.abs(f.y) > .46) want = Math.atan2(-f.y, -f.x); }
         const most = f.fear ? 8 : Math.abs(f.x) > A / 2 - .03 ? 1.5 : .85, near = f.fear ? 14 : 2.2; f.w += (Math.max(-most, Math.min(most, wrap(want - f.a) * (f.fear ? 9 : 1.4))) - f.w) * (1 - Math.exp(-dt * near)); f.a += f.w * dt; f.v += (go - f.v) * (1 - Math.exp(-dt * (go > f.v ? 9 : 1.5)));
-        f.x = Math.max(-A / 2 - .22, Math.min(A / 2 + .24, f.x + Math.cos(f.a) * f.v * dt)); f.y = Math.max(-.72, Math.min(.72, f.y + Math.sin(f.a) * f.v * dt)); f.beat = (f.beat + dt * (2.4 + f.v * 26)) % 6.2831853;
+        f.x += Math.cos(f.a) * f.v * dt; f.y += Math.sin(f.a) * f.v * dt; const ox = A / 2 + body, oy = .5 + body; // out of the picture with its whole body: at once it comes in from the other side, and slows down there
+        if (Math.abs(f.x) > ox) { f.x = -Math.sign(f.x) * ox; f.fear = Math.min(f.fear, .7); } if (Math.abs(f.y) > oy) { f.y = -Math.sign(f.y) * oy; f.fear = Math.min(f.fear, .7); } f.beat = (f.beat + dt * (2.4 + f.v * 26)) % 6.2831853;
         const turn = Math.max(-.42, Math.min(.42, f.w * .32)); f.bend = (f.bend || 0) + (turn - (f.bend || 0)) * (1 - Math.exp(-dt * 6)); F.set([f.x, f.y, f.a, f.beat], i * 4); G.set([f.bend, .85 + Math.min(1.1, f.v * 2)], i * 2);
       });
       return [F, G];
