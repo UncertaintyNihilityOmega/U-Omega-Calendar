@@ -25,7 +25,7 @@ import org.json.JSONObject;
 /** The calendar page in a window of its own. The page comes from inside the app; no other page can ever be opened here. */
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net"; // reserved by Google for pages inside apps
-    private static final int ACCOUNT = 1, PICTURE = 2;
+    private static final int ACCOUNT = 1, PICTURE = 2, ALLOW = 3; static volatile boolean visible;
     private final ExecutorService work = Executors.newCachedThreadPool();
     private WebView web; private int waiting;
 
@@ -73,6 +73,12 @@ public final class MainActivity extends Activity {
             case "wifi.connect": Wifi.connect(this, a.getString("code")); answer(id, true, "true"); break;
             case "wifi.disconnect": Wifi.forget(this); answer(id, true, "true"); break;
             case "wifi.call": answer(id, true, Wifi.call(this, a).toString()); break;
+            case "look": { int k = android.graphics.Color.parseColor(a.getString("color")); runOnUiThread(() -> { getWindow().setStatusBarColor(k); getWindow().setNavigationBarColor(k); web.setBackgroundColor(k); }); answer(id, true, "true"); break; }
+            case "update.state": answer(id, true, Update.state(this).toString()); break;
+            case "update.on": Update.prefs(this).edit().putBoolean("on", true).remove("problem").apply(); if (Update.allowed(this)) answer(id, true, "true"); else runOnUiThread(() -> { waiting = id; startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())), ALLOW); }); break;
+            case "update.off": Update.prefs(this).edit().putBoolean("on", false).apply(); Update.clean(this); answer(id, true, "true"); break;
+            case "update.check": Update.check(this, true); answer(id, true, Update.state(this).toString()); break;
+            case "update.now": Update.prefs(this).edit().putInt("tries", 0).apply(); Update.install(this, true); answer(id, true, "true"); break;
             case "lock.on": runOnUiThread(() -> lockOn(id)); break;
             case "lock.picture": Lock.save(this, a.getInt("year"), Base64.decode(a.getString("picture"), Base64.DEFAULT), a.getJSONObject("days").toString()); answer(id, true, "true"); break;
             case "lock.show": Lock.choose(this, a.optInt("fixed"), a.optInt("first"), a.optBoolean("ring", true)); answer(id, true, String.valueOf(Lock.show(this))); break;
@@ -92,12 +98,14 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         int id = waiting; if (id == 0) return; waiting = 0; boolean good = result == RESULT_OK && data != null;
+        if (request == ALLOW) { boolean yes = Update.allowed(this); if (!yes) Update.prefs(this).edit().putBoolean("on", false).apply(); answer(id, true, String.valueOf(yes)); }
         if (request == PICTURE) { if (good && data.getData() != null) lockReady(id, data.getData()); else answer(id, true, "false"); }
         if (request == ACCOUNT) { String name = good ? data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME) : null; if (name == null) answer(id, false, JSONObject.quote("No account was chosen")); else Drive.allow(this, name, e -> answer(id, e == null, e == null ? "true" : JSONObject.quote(e))); }
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); if (Lock.outOfDate(this)) work.execute(() -> { try { Lock.newDay(this); } catch (Exception e) { android.util.Log.w("UOCalendar", e); } }); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); visible = true; web.onResume(); work.execute(() -> { try { Update.check(this, false); if (Update.prefs(this).getBoolean("ask", false)) Update.install(this, true); } catch (Exception e) { android.util.Log.i("UOCalendar", "update: " + e); } }); if (Lock.outOfDate(this)) work.execute(() -> { try { Lock.newDay(this); } catch (Exception e) { android.util.Log.w("UOCalendar", e); } }); }
+    @Override protected void onPause() { visible = false; web.onPause(); super.onPause(); }
+    @Override protected void onStop() { super.onStop(); if (waiting == 0 && !work.isShutdown()) work.execute(() -> { try { Thread.sleep(1500); if (!visible) Update.install(getApplicationContext(), false); } catch (Exception e) { android.util.Log.w("UOCalendar", e); } }); } // the notes are saved by now, and nobody is looking
     @Override protected void onDestroy() { web.destroy(); work.shutdown(); super.onDestroy(); }
     @Override public void onBackPressed() { web.evaluateJavascript("!!(window.UO_back&&UO_back())", r -> { if (!"true".equals(r)) moveTaskToBack(true); }); }
 }

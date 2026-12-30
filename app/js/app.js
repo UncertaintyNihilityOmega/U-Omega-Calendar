@@ -3,14 +3,26 @@
   'use strict';
   const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)');
   const S = { title: 'UΩ Calendar', firstDay: 0, theme: 0, moving: true, months: true, legend: true, ring: true, turn: 120, glass: 55, hold: 2.5, lock: false, lockYear: 'auto', zoom: 1 }, Store = UO_store;
-  const saved = await Store.init(); for (const k in S) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
+  const saved = await Store.init(); for (const k in S) if (typeof saved[k] === typeof S[k]) S[k] = saved[k]; if (!UO.THEMES[S.theme]) S.theme = 0;
   const saveSettings = () => Store.settings(S), localDay = (now = new Date()) => new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); let today = localDay();
   let year = UO.yearNow(), data = null, R = null, view = 'calendar', week = 0, editors = [];
   const cam = { x: 0, y: 0, k: 1 }, stage = $('stage'), cal = $('cal');
 
-  // ---------- sky ----------
-  let sky = { resize() {}, draw() {}, touch() {}, move() {}, rest() {}, camera() {}, active: false }; let lastDraw = 0, warped = false;
-  requestAnimationFrame(function loop(t) { const quick = sky.active || view === 'moving' || warped; if (!document.hidden && t - lastDraw > (quick ? 15 : 32) && ((S.moving && !still.matches) || quick)) { lastDraw = t; warped = view === 'moving'; sky.draw(t / 1000); } requestAnimationFrame(loop); });
+  // ---------- background and gears ----------
+  const none = { resize() {}, draw() {}, touch() {}, lift() {}, move() {}, rest() {}, camera() {}, active: false }; let sky = none, starry = null, steam = null, tail = null, lastDraw = 0, warped = false;
+  const gears = UO_gears($('gears')), theme = () => UO.THEMES[S.theme], flat = { x: 0, y: 0, k: 1, px: 0, py: 0, turn: 0 }; // gears is null without a graphics card; then they stand still in the picture
+  $('gears').machine = gears; // for tools/apptest.mjs
+  document.body.dataset.theme = theme().id;
+  requestAnimationFrame(function loop(t) {
+    const quick = sky.active || view === 'moving' || warped, on = S.moving && !still.matches, wheels = gears && theme().gears;
+    if (!document.hidden && t - lastDraw > (quick || (wheels && gears.active) ? 15 : 32)) { if (on || quick) sky.draw(t / 1000); if (wheels && !still.matches) gears.step(t / 1000, on); lastDraw = t; warped = view === 'moving'; }
+    if (wheels && gears.dirty && view !== 'moving') gears.paint(); requestAnimationFrame(loop);
+  });
+  async function useTheme(first) { // the background, the colours and the tail of the theme in use
+    const T = theme(); document.body.dataset.theme = T.id; document.querySelector('meta[name=theme-color]').content = T.gears ? '#120a05' : '#050b22'; window.UO_ask?.('look', { color: T.gears ? '#120a05' : '#050b22' }).catch(() => {}); tail?.kind(T.gears ? 'gear' : 'star'); if (gears && !T.gears) { gears.held = -1; gears.set([], 1, 0, 0); gears.paint(); }
+    let next; try { if (T.gears) { steam ||= UO_steam($('steam')) || { ...none, set() { $('steam').style.background = '#1d1008'; } }; await steam.set(0); next = steam; } else { if (!starry) { const s = UO_liveSky($('sky'), { light: .8 }); await s.ready; starry = s; } next = starry; } } catch (e) { console.error(e); if (!first) toast('This background does not work on this device'); return; }
+    if (T !== theme()) return; sky = next; sky.resize(); $('sky').classList.toggle('on', !T.gears); $('steam').classList.toggle('on', !!T.gears); if (view === 'notes') pose(week, 1); else if (view === 'calendar') place();
+  }
 
   // ---------- words in the calendar's own lettering ----------
   function letters(host, text, fill, label) {
@@ -23,18 +35,19 @@
   const range = (w, short) => { const all = [...w.extras, ...w.days], a = all[0], b = all.at(-1); return (a.month === b.month ? `${a.day}${b === a ? '' : '–' + b.day} ${MON[b.month]}` : short ? `${a.day} ${MON[a.month].slice(0, 3)} – ${b.day} ${MON[b.month].slice(0, 3)}` : `${a.day} ${MON[a.month]} – ${b.day} ${MON[b.month]}`) + ' ' + year; };
   function draw() {
     const portrait = innerHeight > innerWidth * 1.1, focus = document.activeElement?.closest?.('.week')?.dataset.week;
-    R = UO.render(year, { font: UO_FONT, firstDay: S.firstDay, theme: S.theme, done: data.done, title: null, portrait, months: S.months, legend: S.legend }); cal.setAttribute('viewBox', R.view.join(' ')); cal.innerHTML = R.svg;
+    R = UO.render(year, { font: UO_FONT, firstDay: S.firstDay, theme: S.theme, done: data.done, title: null, portrait, months: S.months, legend: S.legend, gears: !gears, hands: true }); cal.setAttribute('viewBox', R.view.join(' ')); cal.innerHTML = R.svg; if (gears && R.gears) { const f = fit(), [x, y] = f.at({ x: 0, y: 0 }); gears.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); gears.set(R.gears, f.s, x, y); } setHands();
     const keys = UO.assignNotes(R.year, Object.keys(data.weeks));
     cal.querySelectorAll('.week').forEach((g, i) => {
       const w = R.year.weeks[i], n = keys[i].some(k => data.weeks[k]); g.setAttribute('role', 'button'); g.setAttribute('tabindex', i === week ? 0 : -1); g.setAttribute('aria-label', `Week ${i + 1}, ${range(w)}${n ? ', has notes' : ''}`);
-      if (S.ring && [...w.extras, ...w.days].some(d => d.date === today)) g.insertAdjacentHTML('beforeend', `<circle class="today" cx="${R.pos[i].x}" cy="${R.pos[i].y}" r="${i ? 9 : 10}"/>`);
+      if (S.ring && [...w.extras, ...w.days].some(d => d.date === today)) g.insertAdjacentHTML('beforeend', `<circle class="today" cx="${R.pos[i].x}" cy="${R.pos[i].y}" r="${R.theme.today[i ? 1 : 0]}"/>`);
     });
     if (view === 'notes') cal.querySelector(`[data-week="${week}"]`).classList.add('focus');
     if (focus) cal.querySelector(`[data-week="${focus}"]`)?.focus({ preventScroll: true });
   }
+  function setHands() { const h = cal.querySelector('.hands'); if (!h) return; const d = new Date(), m = d.getMinutes(); h.querySelector('.hour').setAttribute('transform', `rotate(${(d.getHours() % 12) * 30 + m / 2})`); h.querySelector('.minute').setAttribute('transform', `rotate(${m * 6})`); } setInterval(setHands, 5000); // week 1 of a gear theme shows the time
   const fit = () => { const [vx, vy, vw, vh] = R.view, s = Math.min(innerWidth / vw, innerHeight / vh); return { s, at: p => [(p.x - vx) * s + (innerWidth - vw * s) / 2, (p.y - vy) * s + (innerHeight - vh * s) / 2] }; };
   const FINE = 4, fine = on => { const v = on ? FINE * 100 + '%' : ''; if (cal.style.width !== v) { cal.style.width = v; cal.style.height = v; } }; // drawn 4x larger during the flight, so the big week stays sharp
-  function place() { fine(false); const m = 80; cam.k = Math.max(1, Math.min(14, cam.k)); const lx = innerWidth * (1 - cam.k), ly = innerHeight * (1 - cam.k), e = cam.k > 1.001 ? m : 0; cam.x = Math.max(lx - e, Math.min(e, cam.x)); cam.y = Math.max(ly - e, Math.min(e, cam.y)); stage.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`; sky.camera(innerWidth / 2, innerHeight / 2, 1 + Math.log2(cam.k) * .05); if (!S.moving) sky.draw(performance.now() / 1000); }
+  function place() { fine(false); const m = 80; cam.k = Math.max(1, Math.min(14, cam.k)); const lx = innerWidth * (1 - cam.k), ly = innerHeight * (1 - cam.k), e = cam.k > 1.001 ? m : 0; cam.x = Math.max(lx - e, Math.min(e, cam.x)); cam.y = Math.max(ly - e, Math.min(e, cam.y)); stage.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`; gears?.camera({ ...flat, x: cam.x, y: cam.y, k: cam.k }); sky.camera(innerWidth / 2, innerHeight / 2, 1 + Math.log2(cam.k) * .05); if (!S.moving) sky.draw(performance.now() / 1000); }
   function zoomAt(x, y, k) { k = Math.max(1, Math.min(14, k)); const f = k / cam.k; cam.x = x - (x - cam.x) * f; cam.y = y - (y - cam.y) * f; cam.k = k; place(); }
 
   async function goYear(y) {
@@ -44,10 +57,10 @@
 
   // ---------- pointer: tap = week card, hold = notes, drag = move, wheel or pinch = zoom ----------
   const V = $('view'), ptr = new Map(); let hold = null, press = null;
-  const stopHold = () => { if (hold) { clearTimeout(hold.t); hold.ring?.remove(); clearTimeout(hold.r); hold = null; } };
+  const stopHold = () => { if (gears) gears.held = -1; if (hold) { clearTimeout(hold.t); hold.ring?.remove(); clearTimeout(hold.r); hold = null; } };
   function startHold(i) {
     stopHold(); const p = R.pos[i]; hold = { i };
-    hold.r = setTimeout(() => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); for (const [k, v] of Object.entries({ class: 'hold', cx: p.x, cy: p.y, r: 6.3, pathLength: 1, transform: `rotate(-90 ${p.x} ${p.y})` })) c.setAttribute(k, v); c.style.animationDuration = S.hold * 1000 - 200 + 'ms'; cal.append(c); if (hold) hold.ring = c; }, 200);
+    hold.r = setTimeout(() => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); for (const [k, v] of Object.entries({ class: 'hold', cx: p.x, cy: p.y, r: 6.3, pathLength: 1, transform: `rotate(-90 ${p.x} ${p.y})` })) c.setAttribute(k, v); c.style.animationDuration = S.hold * 1000 - 200 + 'ms'; cal.append(c); if (hold) hold.ring = c; }, 200); if (gears && R.gears) gears.held = i;
     hold.t = setTimeout(() => { stopHold(); press = null; document.body.classList.add('held'); openNotes(i); }, S.hold * 1000);
   }
   V.addEventListener('pointerdown', e => {
@@ -61,7 +74,7 @@
     if (ptr.size > 1 && V.pinch) { const [a, b] = [...ptr.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; cam.x += m[0] - V.pinch.m[0]; cam.y += m[1] - V.pinch.m[1]; V.pinch.m = m; return zoomAt(m[0], m[1], V.pinch.k * Math.hypot(a[0] - b[0], a[1] - b[1]) / V.pinch.d); }
     if (press) { const dx = e.clientX - press.x, dy = e.clientY - press.y; if (!press.moved && Math.hypot(dx, dy) > (e.pointerType === 'mouse' ? 8 : 14)) { press.moved = true; stopHold(); } if (press.moved) { cam.x = press.cx + dx; cam.y = press.cy + dy; place(); } }
   });
-  const up = e => { const p = press; ptr.delete(e.pointerId); if (ptr.size < 2) V.pinch = null; if (!p || ptr.size) return; press = null; stopHold(); if (e.type === 'pointercancel' || p.moved) return; const held = performance.now() - p.t; if (p.i >= 0) held < Math.min(450, S.hold * 700) ? openCard(p.i) : toast(`Keep holding for ${S.hold} second${S.hold === 1 ? '' : 's'} to open the notes`); };
+  const up = e => { sky.lift?.(); const p = press; ptr.delete(e.pointerId); if (ptr.size < 2) V.pinch = null; if (!p || ptr.size) return; press = null; stopHold(); if (e.type === 'pointercancel' || p.moved) return; const held = performance.now() - p.t; if (p.i >= 0) held < Math.min(450, S.hold * 700) ? openCard(p.i) : toast(`Keep holding for ${S.hold} second${S.hold === 1 ? '' : 's'} to open the notes`); };
   // the finger that opened the notes must not press anything in them when it lifts
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => document.body.classList.remove('held'), 350), true); addEventListener('pointerdown', () => document.body.classList.remove('held'), true);
   V.addEventListener('pointerup', up); V.addEventListener('pointercancel', up); V.addEventListener('pointerleave', () => sky.rest()); V.addEventListener('contextmenu', e => e.preventDefault());
@@ -89,7 +102,7 @@
   function pose(i, t) { // t = 0 calendar, 1 parked beside the notes
     const f = fit(), P = f.at(R.pos[i]), wide = innerWidth > 820, end = wide ? [$('notes').offsetLeft / 2, innerHeight / 2] : [innerWidth / 2, innerHeight / 2], k1 = Math.min(150, innerWidth * .11 + 30) / (UO.RING * f.s);
     fine(true); const r = ease(span(t, 0, .82)), e = ease(span(t, .12, 1)), k = Math.exp(mix(Math.log(cam.k), Math.log(k1), e)), x = mix(P[0] * cam.k + cam.x, end[0], e), y = mix(P[1] * cam.k + cam.y, end[1], e);
-    stage.style.transform = `translate(${x}px,${y}px) rotateY(${-S.turn * r}deg) scale(${k / FINE}) translate(${-P[0] * FINE}px,${-P[1] * FINE}px)`; sky.camera(innerWidth / 2, innerHeight / 2, 1 + .35 * e, S.turn / 120 * .48 * r * innerWidth / innerHeight);
+    stage.style.transform = `translate(${x}px,${y}px) rotateY(${-S.turn * r}deg) scale(${k / FINE}) translate(${-P[0] * FINE}px,${-P[1] * FINE}px)`; if (gears && R.gears) { gears.camera({ x, y, k, px: P[0], py: P[1], turn: S.turn * r }); gears.fade(i, 1 - .7 * span(t, 0, .25)); gears.paint(); } sky.camera(innerWidth / 2, innerHeight / 2, 1 + .35 * e, S.turn / 120 * .48 * r * innerWidth / innerHeight);
   }
   function fly(i, dir, ms) {
     const N = $('notes'), show = t => { const p = out(span(t, .7, 1)), q = 1 - p, dx = innerWidth > 820 ? -(N.offsetLeft / 2 + N.offsetWidth / 2) : 0; N.style.opacity = Math.min(1, p * 1.6); N.style.transform = p < 1 ? `perspective(1600px) translateX(${dx * q}px) rotateY(${q * 70}deg) scale(${.15 + .85 * p})` : 'none'; }; // the window grows out of the week
@@ -101,7 +114,7 @@
     document.body.classList.add('away'); cal.querySelector(`[data-week="${i}"]`).classList.add('focus'); sky.rest(); await fly(i, 1, 2400); view = 'notes'; $('notes').inert = false; if (matchMedia('(hover:hover)').matches) editors[0].focusEnd(); else $('back').focus({ preventScroll: true });
   }
   async function closeNotes() {
-    if (view !== 'notes') return; view = 'moving'; UO_closeMenu(); Store.flush(); $('notes').inert = true; document.body.classList.remove('away'); await fly(week, -1, 1700); $('notes').hidden = true; editors = []; view = 'calendar'; $('bar').inert = false; V.inert = false; draw(); place(); cal.querySelector(`[data-week="${week}"]`).focus({ preventScroll: true });
+    if (view !== 'notes') return; view = 'moving'; UO_closeMenu(); Store.flush(); $('notes').inert = true; document.body.classList.remove('away'); await fly(week, -1, 1700); $('notes').hidden = true; editors = []; view = 'calendar'; gears?.fade(-1, 1); $('bar').inert = false; V.inert = false; draw(); place(); cal.querySelector(`[data-week="${week}"]`).focus({ preventScroll: true });
   }
 
   // ---------- notes ----------
@@ -130,7 +143,7 @@
   const showBar = (ms = 3500) => { if (view !== 'calendar') return; bar.classList.remove('up'); clearTimeout(barTimer); barTimer = setTimeout(function wait() { if (bar.matches(':hover') || bar.querySelector(':focus-visible') || $('dlg').open) barTimer = setTimeout(wait, 1000); else bar.classList.add('up'); }, ms); };
   const nearTop = e => { if (e.clientY < 80) showBar(); }; addEventListener('pointermove', nearTop); addEventListener('pointerdown', nearTop); bar.addEventListener('focusin', () => showBar());
   $('yp').onclick = () => goYear(year - 1); $('yn').onclick = () => goYear(year + 1);
-  $('theme').onclick = () => { const n = UO.THEMES.length; S.theme = (S.theme + 1) % n; saveSettings(); names(); draw(); lockSoon(); toast(n === 1 ? `${UO.THEMES[0].name} is the only theme for now` : UO.THEMES[S.theme].name); };
+  $('theme').onclick = () => { const n = UO.THEMES.length; S.theme = (S.theme + 1) % n; saveSettings(); names(); closeCard(); draw(); useTheme(); lockSoon(); toast(UO.THEMES[S.theme].name); };
 
   // ---------- settings ----------
   function glass() { $('notes').style.setProperty('--a', 1 - S.glass / 100); $('s-clear').textContent = S.glass + '%'; } glass();
@@ -154,6 +167,13 @@
   $('s-lyear').onchange = e => { S.lockYear = e.target.value; saveSettings(); lockSoon(); };
   if (window.UO_ask) { $('s-lrow').hidden = false; $('s-lock').disabled = false; $('s-lockwhy').textContent = 'Your own picture returns when you turn it off'; }
   $('s-lock').onchange = async e => { const box = e.target, on = box.checked; box.disabled = true; try { if (on) { if (!await UO_ask('lock.on')) { box.checked = false; return; } S.lock = true; await lockNow(); toast('The calendar is on your lock screen'); } else { await UO_ask('lock.off'); S.lock = false; toast('Your old lock screen is back'); } } catch (x) { S.lock = box.checked = false; toast(x.message); } finally { box.disabled = false; saveSettings(); } };
+
+  // ---------- updates of the Android app ----------
+  const built = v => { const t = String(v); return t.length === 9 ? `Version of ${+t.slice(4, 6)} ${MON[t.slice(2, 4) - 1]} 20${t.slice(0, 2)}` : 'Version ' + t; };
+  function showUpdate(u, looked) { $('s-update').checked = u.on && u.allowed; $('s-unow').hidden = !(u.on && u.allowed); $('s-unow').textContent = u.ready ? 'Install the update now' : 'Look for an update'; $('s-uwhy').textContent = built(u.version) + (!u.on || !u.allowed ? '. Android asks you to allow it once' : u.ready ? '. A new one is ready and installs when you leave the app' : u.problem ? `. ${u.problem}` : looked ? '. This is the newest one' : ''); $('s-unow').onclick = async () => { const b = $('s-unow'); b.disabled = true; try { if (u.ready) await UO_ask('update.now'); else showUpdate(await UO_ask('update.check'), true); } catch (e) { toast(`No update: ${e.message}`); } finally { b.disabled = false; } }; }
+  const seeUpdate = async () => { const u = await UO_ask('update.state'); if (typeof u?.version !== 'number') return u; $('s-urow').hidden = false; showUpdate(u); return u; }; // an older app does not know it
+  if (window.UO_ask) { seeUpdate().then(u => { if (u?.fresh) toast('The calendar has been updated'); }).catch(() => {}); $('settings').addEventListener('click', () => seeUpdate().catch(() => {})); }
+  $('s-update').onchange = async e => { const box = e.target; box.disabled = true; try { await UO_ask(box.checked ? 'update.on' : 'update.off'); const u = await seeUpdate(); if (u.on && u.allowed) showUpdate(await UO_ask('update.check'), true); } catch (x) { toast(x.message); seeUpdate().catch(() => {}); } finally { box.disabled = false; } };
 
   // ---------- sync: Google Drive or the home Wi-Fi, one at a time ----------
   const send = (way, what, x = {}) => fetch(`/api/${way}/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; }), state = way => fetch(`/api/${way}/status`).then(r => r.json());
@@ -208,7 +228,7 @@
   addEventListener('keydown', e => { if (e.key !== 'Escape' || $('dlg').open || $('sy').open) return; if (!$('card').hidden) { closeCard(); cal.querySelector(`[data-week="${opener}"]`)?.focus({ preventScroll: true }); } else closeNotes(); });
   let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { sky.resize(); closeCard(); draw(); if (view === 'notes') pose(week, 1); else place(); }, 120); });
   await goYear(year); if (!data) toast('The notes file could not be opened. Nothing was changed.');
-  await new Promise(r => setTimeout(r, 30)); const ready = UO_liveSky($('sky'), { light: .8 }); await ready.ready; sky = ready; sky.resize(); UO_tail($('tail')); $('sky').classList.add('on'); $('sky').dataset.ms = Math.round(performance.now()); showBar(6000);
+  await new Promise(r => setTimeout(r, 30)); tail = UO_tail($('tail')); await useTheme(true); $('sky').dataset.ms = Math.round(performance.now()); showBar(6000);
   if (links) { sync = UO_sync.start(Store, links, { show: showSync, refresh, held: () => composing || document.body.classList.contains('dragging') || view === 'moving' }); sync.sync(); } lockSoon();
   if (!Store.onDisk && !Store.app && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); // on the website: opens without internet too
 })();

@@ -64,6 +64,7 @@ the internet. [How both work and how to set them up](docs/google-drive-setup.md)
 | Android app with today's calendar on the lock screen | first version, not yet tried on many phones |
 | Google Drive sync between the PC and the Android app | first version, needs a [one-time setup](docs/google-drive-setup.md) |
 | Home Wi-Fi sync between the PC and the Android app | first version, no setup |
+| The Android app updates by itself | a switch in its Settings, off until you turn it on |
 | More themes | planned |
 
 What changed: [CHANGELOG.md](CHANGELOG.md). Build queue: [ROADMAP.md](ROADMAP.md).

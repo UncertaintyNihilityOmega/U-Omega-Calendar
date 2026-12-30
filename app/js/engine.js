@@ -49,13 +49,44 @@
     return out;
   }
 
+  // ---------- gears ----------
+  // For themes whose weeks are gears. Real involute teeth (20 degrees), all of one size, so every wheel fits its neighbours.
+  // Week 1 touches both ends of both loops. As a gear it would close the left loop into a ring of 27 wheels, and a ring with an odd number
+  // of gears cannot turn. So week 1 is a clock, and a small extra wheel beside it carries the motion from one loop to the other.
+  const COS20 = Math.cos(Math.PI / 9), invol = c => Math.tan(Math.acos(c)) - Math.acos(c), SLACK = .03, TEETH = 24, SMALL = 16;
+  const toothHalf = (g, r) => Math.PI / (2 * g.z) + invol(COS20) - invol(Math.min(1, g.r * COS20 / r)) - SLACK / r; // half the angle of a tooth at radius r
+  const tip = g => g.r + 1.9 * g.r / g.z, root = g => g.r - 2.4 * g.r / g.z;
+  function train(pos) { // -> every wheel with its teeth z, pitch radius r, start angle a and speed w (week 2 turns with speed 1)
+    const n = pos.length, first = pos.findIndex(p => p.side === 1), half = m => (LOOP - 2 * GAP0) / (m - 1) / 2, unit = half(first - 1) / TEETH, zr = Math.round(half(n - first) / unit);
+    const out = pos.map((p, i) => i ? { week: i, x: p.x, y: p.y, z: i < first ? TEETH : zr, r: (i < first ? TEETH : zr) * unit } : null), small = { week: -1, z: SMALL, r: SMALL * unit };
+    const A = out[1], B = out[first], d = Math.hypot(B.x - A.x, B.y - A.y), a = A.r + small.r, b = B.r + small.r, u = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(a * a - u * u);
+    small.x = A.x + (B.x - A.x) * u / d + pos[0].nx * h; small.y = A.y + (B.y - A.y) * u / d + pos[0].ny * h;
+    const join = (g, q) => { const t = Math.atan2(q.y - g.y, q.x - g.x); q.a = t + Math.PI - (Math.PI - g.z * (t - g.a)) / q.z; q.w = -g.w * g.z / q.z; q.by = g; }; // a tooth of one meets a gap of the other
+    A.a = 0; A.w = 1; for (let i = 2; i < first; i++) join(out[i - 1], out[i]); join(A, small); join(small, B); for (let i = first + 1; i < n; i++) join(out[i - 1], out[i]);
+    return [...out.slice(1), small];
+  }
+  function gearPath(g) { // outline and holes, around 0 0, a tooth at angle 0
+    const q = (r, a) => `${f(r * Math.cos(a))} ${f(r * Math.sin(a))}`, R0 = root(g), R1 = tip(g), rs = [0, .25, .5, .75, 1].map(k => R0 + (R1 - R0) * k); let d = '';
+    for (let i = 0; i < g.z; i++) { const c = 2 * Math.PI * i / g.z; rs.forEach((r, k) => { d += `${d ? 'L' : 'M'}${q(r, c - toothHalf(g, r))}`; }); [...rs].reverse().forEach(r => { d += 'L' + q(r, c + toothHalf(g, r)); }); }
+    d += 'Z'; const k = g.r / 6.41; for (let i = 0; i < 4; i++) { const c = Math.PI / 4 + i * Math.PI / 2, x = 2.75 * k * Math.cos(c), y = 2.75 * k * Math.sin(c), r = f(1.25 * k); d += `M${f(x - r)} ${f(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`; }
+    return d;
+  }
+  const gearUse = (g, metal) => `<path d="${gearPath(g)}" transform="translate(${f(g.x)} ${f(g.y)}) rotate(${f((g.a % (2 * Math.PI / g.z)) * 180 / Math.PI)})" fill="url(#uo-metal${metal})" fill-rule="evenodd" stroke="#1a0f06" stroke-width=".14"/>`;
+
   // ---------- themes ----------
+  // ray: where the marks of days 5 to 7 begin and end. today: the circle around this week. clear: how far month names stay from a week.
   const THEMES = [{
-    id: 'starry-night', name: 'Starry Night',
+    id: 'starry-night', name: 'Starry Night', ray: [6.25, 8], today: [10, 9], clear: 6.44, starSize: 3.9,
     odd: '#3f7bf0', even: '#b4dcff', first: '#d3a4ff', firstHalo: '#2a1157', firstGlow: '#9a5cf0', done: '#ffd75e', doneGlow: '#ffb92e',
     disc: ['#16306e', '#081233'], firstDisc: ['#4a2590', '#150a38'], litDisc: ['#fff0b3', '#e79a1c'],
     letter: { fill: '#fff1c4', odd: '#2450cc', even: '#5ea6f5', title: '#2f63dc' }, letterDark: '#050b22',
     star: { edge: '#4a2a0c', gold: '#e8a52a', light: '#ffe28a', core: '#fffdf2' }, text: '#dfeaff',
+  }, {
+    id: 'steampunk', name: 'Steampunk', gears: true, ray: [7.7, 8.9], today: [9.9, 9.7], clear: 8, starSize: 3.2,
+    odd: '#2ba79c', even: '#b4f2de', first: '#ff9a78', firstHalo: '#1c0904', firstGlow: '#ff8a45', done: '#ffd657', doneGlow: '#ff9d2e', halo: '#140b05',
+    disc: ['#2a1a0d', '#120a05'], discA: .28, litA: .5, firstDisc: ['#44545f', '#1a2329'], litDisc: ['#fff0b8', '#d97f1a'],
+    letter: { fill: '#ffe9bd', odd: '#8c4f20', even: '#cf9450', title: '#a8652a' }, letterDark: '#140a04', metal: [['#c9a060', '#7a5527', '#3b2611'], ['#f0d08c', '#a87c3c', '#57391a'], ['#e0956a', '#9a5230', '#4a2212']],
+    star: { edge: '#2b1607', gold: '#c98a35', light: '#f3cf86', core: '#fffbe9' }, text: '#f7e8cd',
   }];
 
   // ---------- lettering ----------
@@ -80,7 +111,7 @@
 
   // ---------- drawing ----------
   const f = n => +n.toFixed(3), rad = d => d * Math.PI / 180;
-  const RING = 4.94, RAY0 = 6.25, RAY1 = 8;
+  const RING = 4.94;
   const polar = (x, y, r, deg) => `${f(x + r * Math.sin(rad(deg)))} ${f(y - r * Math.cos(rad(deg)))}`;
   const arc = (x, y, r, a, b) => `M${polar(x, y, r, a)}A${r} ${r} 0 0 1 ${polar(x, y, r, b)}`;
 
@@ -95,14 +126,22 @@
       `<path d="${sh(r * .34, r * .3, r * .36, r * .05)}" fill="${S.core}"/><circle r="${f(r * .1)}" fill="${S.core}"/></g>`;
   }
 
-  const slotShape = (p, slot) => { // slots 0-3 are the ring, 4-6 the rays
+  // The first week of a gear theme: a clock with a brass rim. The hands stand at 12; the app turns them.
+  function dial(p, T, font) {
+    const [a, b, c] = T.metal[1], x = f(p.x), y = f(p.y), ring = (r, w, col) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}"/>`; let s = `<circle cx="${x}" cy="${y}" r="6.75" fill="url(#uo-metal1)" stroke="#1a0f06" stroke-width=".14"/><circle cx="${x}" cy="${y}" r="6.3" fill="#26333b"/>` + ring(6.3, .16, c) + ring(5.55, .1, a);
+    ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { if (font) s += `<g transform="translate(${x} ${y}) rotate(${i * 30}) translate(0 -5.68)">${lettering(font, t, .5).words.map(d => `<path transform="translate(${f(-lettering(font, t, .5).w / 2)} 0)" d="${d}" fill="${a}" stroke="${a}" stroke-width=".05"/>`).join('')}</g>`; });
+    return s;
+  }
+  const hands = p => { const one = (cls, l, w) => `<path class="hand ${cls}" d="M${-w} .8L${f(-w * .6)} ${-l * .62}Q${f(-w * 2)} ${-l * .74} 0 ${-l}Q${f(w * 2)} ${-l * .74} ${f(w * .6)} ${-l * .62}L${w} .8Z" fill="#fff3d0" stroke="#1c0904" stroke-width=".2" stroke-linejoin="round"/>`; return `<g class="hands" transform="translate(${f(p.x)} ${f(p.y)})">${one('hour', 3, .2)}${one('minute', 4.3, .15)}<circle r=".42" fill="#fff3d0" stroke="#1c0904" stroke-width=".2"/></g>`; };
+
+  const slotShape = (p, slot, [r0, r1]) => { // slots 0-3 are the ring, 4-6 the rays
     if (slot < 4) return arc(p.x, p.y, RING, 7 + 90 * slot, 83 + 90 * slot);
     const out = Math.atan2(p.nx, -p.ny) * 180 / Math.PI, a = out + (slot - 5) * 34;
-    return `M${polar(p.x, p.y, RAY0, a)}L${polar(p.x, p.y, RAY1, a)}`;
+    return `M${polar(p.x, p.y, r0, a)}L${polar(p.x, p.y, r1, a)}`;
   };
-  const extraShape = (p, i, n) => { // under the first week, read left to right
+  const extraShape = (p, i, n, [r0, r1]) => { // under the first week, read left to right
     const step = n > 1 ? Math.min(24, 66 / (n - 1)) : 0, a = Math.atan2(p.nx, -p.ny) * 180 / Math.PI + 180 - (i - (n - 1) / 2) * step;
-    return `M${polar(p.x, p.y, RAY0, a)}L${polar(p.x, p.y, RAY1 + .5, a)}`;
+    return `M${polar(p.x, p.y, r0, a)}L${polar(p.x, p.y, r1 + .5, a)}`;
   };
 
   function week(w, p, T, done, o = {}) {
@@ -110,27 +149,29 @@
     const col = d => isDone(d) ? T.done : first ? T.first : d.month % 2 ? T.even : T.odd; // month 0 = January = odd
     let s = o.legend ? '<g>' : `<g class="week" data-week="${w.index}" data-start="${w.start}"><circle class="touch" cx="${f(p.x)}" cy="${f(p.y)}" r="${first ? 9 : 6.3}" fill="transparent"/>`;
     if (first) s += `<circle cx="${p.x}" cy="${p.y}" r="10.6" fill="url(#uo-moon)"/>`;
+    if (first && T.gears) s += dial(p, T, o.font);
+    else if (T.gears) s += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${RING}" fill="none" stroke="${T.halo}" stroke-width="1.2" stroke-opacity=".8"/>`;
     s += `<circle class="hit" cx="${f(p.x)}" cy="${f(p.y)}" r="${RING}" fill="url(#${lit ? 'uo-lit' : first ? 'uo-first' : 'uo-disc'})"/>`;
     const seg = (d, path, cls) => {
       const dn = isDone(d);
       return `<g class="day${cls}" data-date="${d.date}" data-month="${d.month + 1}" fill="none" stroke-linecap="round">` +
-        (dn ? `<path d="${path}" stroke="${T.doneGlow}" stroke-width="1.9" stroke-opacity=".28"/>` : first ? `<path d="${path}" stroke="${T.firstHalo}" stroke-width="1.25" stroke-opacity=".9"/>` : '') +
+        (dn ? `<path d="${path}" stroke="${T.doneGlow}" stroke-width="1.9" stroke-opacity=".28"/>` : first || T.halo ? `<path d="${path}" stroke="${first ? T.firstHalo : T.halo}" stroke-width="1.25" stroke-opacity=".9"/>` : '') +
         `<path d="${path}" stroke="${col(d)}" stroke-width="${dn ? .95 : .7}"/></g>`;
     };
-    w.days.forEach(d => { s += seg(d, slotShape(p, d.slot), ''); });
-    w.extras.forEach((d, i) => { s += seg(d, extraShape(p, i, w.extras.length), ' extra'); });
+    w.days.forEach(d => { s += seg(d, slotShape(p, d.slot, T.ray), ''); });
+    w.extras.forEach((d, i) => { s += seg(d, extraShape(p, i, w.extras.length, T.ray), ' extra'); });
     if (lit) s += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${RING}" fill="none" stroke="${T.done}" stroke-width=".95"/>`;
-    return s + star(p.x, p.y, 3.9, T, lit) + '</g>';
+    return s + star(p.x, p.y, T.starSize, T, lit) + (first && T.gears && o.hands ? hands(p) : '') + '</g>';
   }
 
   // Month names sit inside the loops, next to the first week that is mostly theirs, pushed in until they touch nothing.
-  function monthLabels(Y, pos, font, cap, portrait) {
+  function monthLabels(Y, pos, font, cap, portrait, T, small) {
     const placed = [];
     return MONTHS.map((name, m) => {
       let i = Y.weeks.findIndex(w => w.days.filter(d => d.month === m).length >= 4); if (m === 0) i = 0;
       const p = pos[i], w = lettering(font, name, cap).w + 1.6, h = cap + 1.6, jan = m === 0, inward = jan ? (portrait ? Math.PI : -Math.PI / 2) : Math.atan2(-p.ny, -p.nx);
       let x, y, best = null;
-      const hits = () => pos.some((q, k) => { const dx = Math.max(0, Math.abs(q.x - x) - w / 2), dy = Math.max(0, Math.abs(q.y - y) - h / 2); return Math.hypot(dx, dy) < (jan ? RAY1 + .8 : RING + 1.5); }) ||
+      const hits = () => pos.some((q, k) => { const dx = Math.max(0, Math.abs(q.x - x) - w / 2), dy = Math.max(0, Math.abs(q.y - y) - h / 2); return Math.hypot(dx, dy) < (jan ? T.ray[1] + .8 : T.clear); }) || small && Math.hypot(Math.max(0, Math.abs(small.x - x) - w / 2), Math.max(0, Math.abs(small.y - y) - h / 2)) < tip(small) + .8 ||
         placed.some(b => Math.abs(b.x - x) < (b.w + w) / 2 + 2 && Math.abs(b.y - y) < (b.h + h) / 2 + 1.5);
       for (const turn of jan ? [0] : [0, 10, -10, 20, -20, 30, -30, 40, -40, 50, -50]) { // try straight in first, then a little to each side
         const a = inward + rad(turn); let d = RING;
@@ -144,30 +185,33 @@
 
   function defs(T) {
     const g = (id, a, b, o1 = 1, o2 = 1, mid) => `<radialGradient id="${id}"><stop offset="0" stop-color="${a}" stop-opacity="${o1}"/>${mid || ''}<stop offset="1" stop-color="${b}" stop-opacity="${o2}"/></radialGradient>`;
-    return '<defs>' + g('uo-disc', T.disc[0], T.disc[1], .95, .95) + g('uo-first', T.firstDisc[0], T.firstDisc[1]) + g('uo-lit', T.litDisc[0], T.litDisc[1]) +
-      g('uo-glow', '#ffe7a0', '#ffc24a', .85, 0) + g('uo-moon', T.firstGlow, T.firstGlow, .7, 0, `<stop offset=".55" stop-color="${T.firstGlow}" stop-opacity=".42"/>`) + '</defs>';
+    return '<defs>' + g('uo-disc', T.disc[0], T.disc[1], T.discA || .95, T.discA || .95) + g('uo-first', T.firstDisc[0], T.firstDisc[1]) + g('uo-lit', T.litDisc[0], T.litDisc[1], T.litA && .95, T.litA || 1) +
+      g('uo-glow', '#ffe7a0', '#ffc24a', .85, 0) + g('uo-moon', T.firstGlow, T.firstGlow, .7, 0, `<stop offset=".55" stop-color="${T.firstGlow}" stop-opacity=".42"/>`) +
+      (T.metal || []).map(([a, b, c], i) => `<linearGradient id="uo-metal${i}" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('') + '</defs>';
   }
 
   function render(year, o = {}) {
     const T = THEMES[o.theme || 0], font = o.font, done = o.done || {}, Y = buildYear(year, o.firstDay || 0), P = !!o.portrait, pos = layout(Y.weeks.length, P), cap = o.cap || 5.6;
-    let s = defs(T);
+    const gears = T.gears ? train(pos) : null, small = gears && gears.at(-1); let s = defs(T);
+    if (gears) gears.forEach(g => { const w = Y.weeks[g.week]; g.metal = w ? (w.days[3] || w.days.at(-1)).month % 2 : 2; g.lit = !!w && w.days.filter(d => done[d.date]).length >= 4; });
+    if (gears && o.gears !== false) s += `<g class="gears">${gears.map(g => gearUse(g, g.metal)).join('')}</g>`; // the app draws them itself, turning
     s += '<g class="links" stroke-width=".7" stroke-linecap="round">';
-    Y.weeks.forEach((w, i) => { // each link takes the colour of the month it leaves
+    if (!gears) Y.weeks.forEach((w, i) => { // each link takes the colour of the month it leaves
       const a = pos[i], ends = [[a, pos[(i + 1) % pos.length]]], mid = i === Math.ceil((pos.length - 1) / 2), c = w.days.at(-1).month % 2 ? T.even : T.odd;
       if (mid) ends.splice(0, 1, [a, pos[0]], [pos[0], pos[i + 1]]); // the chain crosses the centre here
       ends.forEach(([p, q]) => { const dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy), t = 5.95 / l; s += `<path d="M${f(p.x + dx * t)} ${f(p.y + dy * t)}L${f(q.x - dx * t)} ${f(q.y - dy * t)}" stroke="${c}"/>`; });
     });
     s += '</g>';
-    Y.weeks.forEach((w, i) => { s += week(w, pos[i], T, done); });
+    Y.weeks.forEach((w, i) => { s += week(w, pos[i], T, done, { font, hands: o.hands }); });
     if (o.legend !== false) { const q = Math.SQRT1_2, x = pos[0].x - 7.9 * q, y = pos[0].y - 7.9 * q; s += `<path class="arrow" transform="translate(${f(x)} ${f(y)}) rotate(-45)" d="M0 -1.5L1.15 .9L0 .35L-1.15 .9Z" fill="${T.done}" stroke="#000" stroke-width=".22" stroke-linejoin="round"/>`; }
-    const L = T.letter, labels = monthLabels(Y, pos, font, cap, P);
+    const L = T.letter, labels = monthLabels(Y, pos, font, cap, P, T, small);
     if (o.months !== false) labels.forEach(l => { s += word(font, l.name, l.x, l.y, cap, 'middle', { cls: 'month', fill: L.fill, stroke: l.month % 2 ? L.even : L.odd, dark: T.letterDark }); });
     if (o.title !== null) {
       s += word(font, o.title || 'UΩ Calendar', 17, 27, 11.5, 'start', { cls: 'title', fill: L.fill, stroke: L.title, dark: T.letterDark, border: 1 });
       s += word(font, String(year), 280, 27, 11.5, 'end', { cls: 'year', fill: T.done, stroke: L.title, dark: T.letterDark, border: 1 });
     }
     if (o.legend !== false) s += legend(T, font, P);
-    return { svg: s, year: Y, pos, labels, view: P ? [0, 0, 132, o.legend === false ? 280 : 312] : o.title !== null ? [0, 0, W, H] : o.legend === false ? [6, 40, 285, 130] : [6, 27, 285, 172] };
+    return { svg: s, year: Y, pos, labels, gears, theme: T, view: P ? [0, 0, 132, o.legend === false ? 280 : 312] : o.title !== null ? [0, 0, W, H] : o.legend === false ? [6, 40, 285, 130] : [6, 27, 285, 172] };
   }
 
   function legend(T, font, portrait) {
@@ -175,6 +219,7 @@
     ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Days 5, 6, 7'].forEach((name, k) => {
       const p = { x: (portrait ? 20 : 25) + (portrait ? 23 : 22) * k, y: portrait ? 283 : 182, nx: 0, ny: -1 }, n = k < 4 ? k + 1 : 7, days = [], done = {};
       for (let i = 0; i < 7; i++) { days.push({ slot: i, date: 'x' + i, month: 1 }); if (i < n) done['x' + i] = 1; }
+      if (T.gears) s += gearUse({ ...p, z: TEETH, r: 6.41, a: 0 }, 1);
       s += week({ index: k, start: '', days, extras: [] }, p, T, done, { legend: true }) + word(font, name, p.x, p.y + 11.6, 2.7, 'middle', o);
     });
     if (portrait) {
@@ -189,5 +234,5 @@
   }
 
   const FIRST = 2027, yearNow = () => Math.max(FIRST, new Date().getFullYear()); // the calendar begins in 2027
-  G.UO = { FIRST, yearNow, noteKey, assignNotes, MONTHS, THEMES, W, H, RING, buildYear, layout, render, lettering, word };
+  G.UO = { train, toothHalf, tip, root, FIRST, yearNow, noteKey, assignNotes, MONTHS, THEMES, W, H, RING, buildYear, layout, render, lettering, word };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -31,6 +31,22 @@ for (let y = 1970; y <= 2199; y++) {
 const s = UO.render(2027, { font: UO_FONTS[0] }).svg, T = UO.THEMES[0], day = d => s.split(`data-date="${d}"`)[1].split('</g>')[0];
 ok(day('2027-01-31').includes(T.odd) && day('2027-02-01').includes(T.even), 'Jan 31 / Feb 1 colours'); ok(['2027-01-01', '2027-01-03', '2027-01-09'].every(d => day(d).includes(`"${T.first}"`)) && ![T.odd, T.even, T.done].includes(T.first), 'first week has its own colour'); ok(!s.includes('data-date="2028'), 'no 2028 day');
 { const off = UO.render(2027, { font: UO_FONTS[1], legend: false }).svg; ok(s.includes('class="arrow"') && !off.includes('class="arrow"') && !off.includes('class="legend"'), 'arrow and descriptions switch off together'); }
+// gears: every wheel meets its neighbours tooth in gap while turning, no tooth ever cuts into another, and nothing is closed into a ring that would jam
+for (const count of [52, 53]) for (const portrait of [false, true]) {
+  const pos = UO.layout(count, portrait), G = UO.train(pos), name = `${count}${portrait ? ' portrait' : ''}`, inside = (g, th, x, y) => { // how deep a point lies inside a wheel, in mm
+    const r = Math.hypot(x - g.x, y - g.y); if (r >= UO.tip(g)) return UO.tip(g) - r; const p = 2 * Math.PI / g.z, a = Math.atan2(y - g.y, x - g.x) - g.a - th * g.w, m = Math.abs(((a + p / 2) % p + p) % p - p / 2);
+    return Math.max(UO.root(g) - r, Math.min(UO.tip(g) - r, (UO.toothHalf(g, r) - m) * r)); };
+  ok(G.length === count && G.every(g => Number.isInteger(g.z) && [g.x, g.y, g.a, g.w].every(Number.isFinite)), `${name} gears`);
+  const pairs = []; G.forEach((g, i) => G.forEach((q, j) => { if (i < j && Math.hypot(g.x - q.x, g.y - q.y) < UO.tip(g) + UO.tip(q)) pairs.push([g, q]); }));
+  ok(pairs.length === G.length - 1 && pairs.every(([g, q]) => g.by === q || q.by === g), `${name}: ${pairs.length} contacts for ${G.length} wheels`); // one contact fewer than wheels: one open chain, so it can turn
+  ok(pairs.every(([g, q]) => g.w * q.w < 0 && Math.abs(g.w * g.z + q.w * q.z) < 1e-9), `${name}: neighbours turn against each other, tooth by tooth`);
+  let cut = 0, deep = 9; for (const [g, q] of pairs) { let reach = 0; for (let k = 0; k < 24; k++) { const th = k / 24 * 2 * Math.PI / 24; for (const [A, B] of [[g, q], [q, g]]) for (let i = 0; i < A.z; i++) for (const e of [-1, 1]) for (let r = UO.root(A) + .25; r <= UO.tip(A); r += .1) { const a = A.a + th * A.w + i * 2 * Math.PI / A.z + e * UO.toothHalf(A, r), x = A.x + r * Math.cos(a), y = A.y + r * Math.sin(a); if (Math.hypot(x - B.x, y - B.y) > UO.tip(B)) continue; cut = Math.max(cut, inside(B, th, x, y)); reach = Math.max(reach, UO.tip(B) - Math.hypot(x - B.x, y - B.y)); } } deep = Math.min(deep, reach); }
+  ok(cut < .02, `${name}: teeth cut ${cut.toFixed(3)} mm into each other`); ok(deep > .6, `${name}: teeth reach only ${deep.toFixed(2)} mm into the gaps`);
+  ok((pos.filter(p => p.side === -1).length + 1) % 2 === 1, `${name}: with week 1 as a gear the left loop would be an odd ring, which cannot turn`);
+  const c = pos[0]; ok(G.every(g => Math.hypot(g.x - c.x, g.y - c.y) > UO.tip(g) + 6.75), `${name}: the clock touches no gear`);
+}
+{ const R = UO.render(2027, { font: UO_FONTS[1], theme: 1, done: { '2027-02-08': 1 } }), svg = R.svg; ok(R.gears.length === 52 && svg.includes('class="gears"') && !UO.render(2027, { font: UO_FONTS[1], theme: 1, gears: false }).svg.includes('class="gears"') && !/NaN|undefined/.test(svg), 'steampunk draws its gears');
+  for (const y of [2027, 2028, 2023, 2032]) for (const portrait of [false, true]) { const r = UO.render(y, { font: UO_FONTS[1], theme: 1, portrait }); ok(r.labels.every(l => r.gears.every(g => Math.hypot(Math.max(0, Math.abs(g.x - l.box[0] - l.box[2] / 2) - l.box[2] / 2), Math.max(0, Math.abs(g.y - l.box[1] - l.box[3] / 2) - l.box[3] / 2)) > UO.tip(g))) && r.labels.every(l => l.box[0] > r.view[0] && l.box[0] + l.box[2] < r.view[0] + r.view[2]), `steampunk ${y} portrait=${portrait}: month names touch no gear`); } }
 ok(UO_FONTS.length === 20 && UO_FONTS.every(F => [...'UΩCalendar2027JFMASONDjfmsobgyptuvhiİğş'].every(c => F.glyphs[c]?.[1].length > 20)), '20 fonts with all letters');
 ok(new Set(UO_FONTS.map(F => F.glyphs.R[1])).size === 20, 'fonts are all different');
 console.log(`${n - bad}/${n} passed`); process.exit(bad ? 1 : 0);

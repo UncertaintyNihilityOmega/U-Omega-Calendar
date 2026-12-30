@@ -11,6 +11,12 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - Odd months have slightly darker borders, even months slightly lighter. Each day part takes the colour of its own month. Week 1 is amethyst, a colour no month uses, because July passes through it.
 - Every week holds a four-pointed star. Done days turn star yellow.
 - Default theme: Starry Night. Colours live in `THEMES` in `app/js/engine.js`, so a new theme is one more entry.
+- Second theme: Steampunk, after `Inspiration/steampunk-gear.jpg`. The weeks are gears that really mesh and turn slowly; holding a week drives the whole train faster.
+- Week 1 is a clock with the real time, not a gear: with it the left loop would be a ring of 27 wheels, and an odd ring cannot turn. A small copper wheel links the two loops.
+- The Steampunk background is Pinhole Planetarium, chosen from 30 (2026-12-30): a mix of gears, star map and hexagonal plates. The plates are a little see-through and shrink to nothing under the hand. The wall behind the wheels is rippled sand that glows orange, never plain (the user found a paler, softer sand worse).
+- The lock screen follows the current theme.
+- The Android app updates itself, with a switch in its Settings. It is off until the user of the phone turns it on, because Android asks for that permission.
+- Third theme, later: Nature, with a background full of huge leaves.
 - Titles and months use font 2, Looking Glass (chosen 2026-12-30), with a border and an interior.
 - Opening notes turns the calendar 120 degrees, so the view ends behind the week. The angle is a setting.
 - Notes open in a floating squircle window. Days are marked only in the small window of a week, never in the notes.
@@ -33,11 +39,13 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 ## Files
 - `Inspiration/`: the user's references. Never on GitHub. `docs/u-omega-calendar.pdf` is the look.
 - `fonts/font-sheet.pdf`, `fonts/ttf/`: the 20 fonts. They are drawn by `tools/make-fonts.mjs`, not copied from any font.
-- `app/js/engine.js`: dates, ring positions, SVG drawing for any year. `app/js/sky.js`: the moving background.
+- `app/js/engine.js`: dates, ring positions, SVG drawing for any year. `app/js/sky.js`: the moving background of Starry Night.
+- `app/js/gears.js`: draws the turning weeks; `UO.train` in `engine.js` says how they mesh. `app/js/steam.js`: runs the Steampunk background and remembers the hand (heat, trace, wind, water). `app/js/steam-backs.js`: the background.
 - `app/js/app.js`: calendar view, top bar, flight to a week, notes view. `editor.js`: the block editor. `store.js`: saving.
 - `app/js/sync.js`: joining (base, mine, theirs), encryption, Drive files. The rules are in `docs/google-drive-setup.md`. `drive.mjs` (PC) and `Drive.java` (Android) only add the key to a request; the page never sees it.
 - `wifi.mjs` (PC) and `Wifi.java` (Android): home Wi-Fi sync. The PC keeps the encrypted copy in `notes/.sync/wifi/`. Port 47290: UDP to be found, TCP to talk. Both files must change together, and `tools/pretend-phone.mjs` with them.
 - `android/`: a WebView around `app/`, plus notes as files, the Google account and the lock screen (`Lock.java`). The page draws the year once (`app/js/lock.js`); Java adds the mark for today after midnight.
+- `Update.java`: asks the website for `download/version.json` every 3 hours while the app is open, fetches a newer app, checks it and installs it when the user leaves the app. So an update reaches phones only after a push, and `build.ps1` must run before it: it writes the app and `version.json` together.
 - `android/signing.jks`: private, not in git. Without it the Android app cannot be updated, and Google does not know it.
 - `server.mjs`: runs on this PC only (127.0.0.1), serves `app/` and saves `notes/<year>.json` and `notes/settings.json`. Closes itself a minute after the last window.
 - Without that server (a phone or a website) `store.js` saves in the browser instead.

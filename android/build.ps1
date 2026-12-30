@@ -26,8 +26,10 @@ if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 New-Item -ItemType Directory -Force "$out\classes", "$out\assets\app\js", "$out\assets\app\css", "$out\assets\app\fonts", "$repo\download" | Out-Null
 Copy-Item "$repo\app\index.html", "$repo\app\sky.webp", "$repo\app\icon.png", "$repo\app\icon-192.png" "$out\assets\app"; foreach ($d in 'js', 'css', 'fonts') { Copy-Item "$repo\app\$d\*" "$out\assets\app\$d" }
 
+# year, month, day, hour and ten minutes: every build is newer than the one before
+$now = Get-Date; $code = $now.ToString('yyMMddHH') + [Math]::Floor($now.Minute / 10)
 Invoke-Tool "$bt\aapt2.exe" compile --dir "$root\res" -o "$out\res.zip"
-Invoke-Tool "$bt\aapt2.exe" link -o "$out\app.zip" -I $android --manifest "$root\AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 34 --version-code (Get-Date -Format 'yyMMddHH') --version-name '0.1' "$out\res.zip"
+Invoke-Tool "$bt\aapt2.exe" link -o "$out\app.zip" -I $android --manifest "$root\AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 34 --version-code $code --version-name '0.1' "$out\res.zip"
 $sources = Get-ChildItem "$root\src" -Recurse -Filter *.java -Name | ForEach-Object { "$root\src\$_" } # not FullName: that brings the long name back
 Invoke-Tool "$Tools\jdk\bin\javac.exe" -encoding UTF-8 '-Xlint:-options,-deprecation' -nowarn --release 17 -cp $android -d "$out\classes" @sources
 $classes = Get-ChildItem "$out\classes" -Recurse -Filter *.class -Name | ForEach-Object { "$out\classes\$_" }
@@ -43,6 +45,7 @@ $key = "$root\signing.jks"; $pass = 'uomega-calendar'
 if (-not (Test-Path $key)) { Invoke-Tool $keytool -genkeypair -keystore $key -storepass $pass -alias calendar -keyalg RSA -keysize 3072 -validity 20000 -dname 'CN=U-Omega Calendar' }
 $apk = "$repo\download\U-Omega-Calendar.apk"
 Invoke-Tool $java -jar "$bt\lib\apksigner.jar" sign --ks $key --ks-pass "pass:$pass" --v4-signing-enabled false --out $apk "$out\aligned.apk"; Invoke-Tool $java -jar "$bt\lib\apksigner.jar" verify $apk
+[IO.File]::WriteAllText("$repo\download\version.json", "{`"code`":$code,`"sha256`":`"$((Get-FileHash $apk -Algorithm SHA256).Hash.ToLower())`"}`n") # the app looks here for updates
 Remove-Item -Recurse -Force $out; Write-Host "Built: download\U-Omega-Calendar.apk ($([Math]::Round((Get-Item $apk).Length / 1MB, 1)) MB)"
 & $keytool -list -v -keystore $key -storepass $pass | Select-String 'SHA1:' | ForEach-Object { Write-Host "For Google:$($_.Line -replace '.*SHA1:', ' SHA-1')" }
 if ($Install) {

@@ -52,3 +52,13 @@
 - Settings can hide the circle around this week, in the calendar and on the lock screen.
 - Sync is faster: changes leave after about a second, and other devices look every 5 to 15 seconds instead of once a minute.
 - An app that stays open overnight moves on to the new day.
+### Part 9: Steampunk
+- A second theme, Steampunk. Change it with the palette icon.
+- The weeks are gears with real teeth. They turn slowly and drive each other, and speed up while you hold a week.
+- The first week is a clock that shows the time.
+- A moving background: plates pierced with a star map melt away under your hand and show the machine, with glowing sand behind it.
+- Small gears and sparks follow the mouse.
+- The lock screen follows the theme and its background.
+### Part 10: Updates
+- The Android app can update itself. Turn on "Update by itself" in its Settings and allow it once. A new version installs when you leave the app, and your notes stay.
+- The bars at the top and bottom of the phone take the colour of the theme.
