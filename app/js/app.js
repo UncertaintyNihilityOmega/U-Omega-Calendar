@@ -1,8 +1,8 @@
 // UΩ Calendar: the calendar view, the top bar, the flight to a week, and the notes view.
 (async function () {
   'use strict';
-  const $ = id => document.getElementById(id), HOLD = 3000, still = matchMedia('(prefers-reduced-motion: reduce)');
-  const S = { title: 'UΩ Calendar', firstDay: 0, theme: 0, moving: true, months: true, legend: true, turn: 120, glass: 55, zoom: 1 }, Store = UO_store;
+  const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)');
+  const S = { title: 'UΩ Calendar', firstDay: 0, theme: 0, moving: true, months: true, legend: true, turn: 120, glass: 55, hold: 2.5, zoom: 1 }, Store = UO_store;
   const saved = await Store.init(); for (const k in S) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
   const saveSettings = () => Store.settings(S), now = new Date(), today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   let year = Math.max(2027, +today.slice(0, 4)), data = null, R = null, view = 'calendar', week = 0, editors = [];
@@ -20,7 +20,7 @@
 
   // ---------- calendar ----------
   const MON = UO.MONTHS, WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const range = w => { const all = [...w.extras, ...w.days], a = all[0], b = all.at(-1); return (a.month === b.month ? `${a.day}${b === a ? '' : '–' + b.day} ${MON[b.month]}` : `${a.day} ${MON[a.month]} – ${b.day} ${MON[b.month]}`) + ' ' + year; };
+  const range = (w, short) => { const all = [...w.extras, ...w.days], a = all[0], b = all.at(-1); return (a.month === b.month ? `${a.day}${b === a ? '' : '–' + b.day} ${MON[b.month]}` : short ? `${a.day} ${MON[a.month].slice(0, 3)} – ${b.day} ${MON[b.month].slice(0, 3)}` : `${a.day} ${MON[a.month]} – ${b.day} ${MON[b.month]}`) + ' ' + year; };
   function draw() {
     const portrait = innerHeight > innerWidth * 1.1, focus = document.activeElement?.closest?.('.week')?.dataset.week;
     R = UO.render(year, { font: UO_FONT, firstDay: S.firstDay, theme: S.theme, done: data.done, title: null, portrait, months: S.months, legend: S.legend }); cal.setAttribute('viewBox', R.view.join(' ')); cal.innerHTML = R.svg;
@@ -28,7 +28,6 @@
     cal.querySelectorAll('.week').forEach((g, i) => {
       const w = R.year.weeks[i], n = keys[i].some(k => data.weeks[k]); g.setAttribute('role', 'button'); g.setAttribute('tabindex', i === week ? 0 : -1); g.setAttribute('aria-label', `Week ${i + 1}, ${range(w)}${n ? ', has notes' : ''}`);
       if ([...w.extras, ...w.days].some(d => d.date === today)) g.insertAdjacentHTML('beforeend', `<circle class="today" cx="${R.pos[i].x}" cy="${R.pos[i].y}" r="${i ? 9 : 10}"/>`);
-      if (n) g.insertAdjacentHTML('beforeend', `<circle cx="${R.pos[i].x + 2.7}" cy="${R.pos[i].y + 2.7}" r=".6" fill="${UO.THEMES[S.theme].done}"/>`);
     });
     if (view === 'notes') cal.querySelector(`[data-week="${week}"]`).classList.add('focus');
     if (focus) cal.querySelector(`[data-week="${focus}"]`)?.focus({ preventScroll: true });
@@ -43,13 +42,13 @@
     year = y; data = d; const has = UO.buildYear(y, S.firstDay).weeks.findIndex(w => [...w.extras, ...w.days].some(q => q.date === today)); week = Math.max(0, has); closeCard(); names(); draw(); place();
   }
 
-  // ---------- pointer: tap = week card, hold 3 s = notes, drag = move, wheel or pinch = zoom ----------
+  // ---------- pointer: tap = week card, hold = notes, drag = move, wheel or pinch = zoom ----------
   const V = $('view'), ptr = new Map(); let hold = null, press = null;
   const stopHold = () => { if (hold) { clearTimeout(hold.t); hold.ring?.remove(); clearTimeout(hold.r); hold = null; } };
   function startHold(i) {
     stopHold(); const p = R.pos[i]; hold = { i };
-    hold.r = setTimeout(() => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); for (const [k, v] of Object.entries({ class: 'hold', cx: p.x, cy: p.y, r: 6.3, pathLength: 1, transform: `rotate(-90 ${p.x} ${p.y})` })) c.setAttribute(k, v); c.style.animationDuration = HOLD - 200 + 'ms'; cal.append(c); if (hold) hold.ring = c; }, 200);
-    hold.t = setTimeout(() => { stopHold(); press = null; openNotes(i); }, HOLD);
+    hold.r = setTimeout(() => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); for (const [k, v] of Object.entries({ class: 'hold', cx: p.x, cy: p.y, r: 6.3, pathLength: 1, transform: `rotate(-90 ${p.x} ${p.y})` })) c.setAttribute(k, v); c.style.animationDuration = S.hold * 1000 - 200 + 'ms'; cal.append(c); if (hold) hold.ring = c; }, 200);
+    hold.t = setTimeout(() => { stopHold(); press = null; document.body.classList.add('held'); openNotes(i); }, S.hold * 1000);
   }
   V.addEventListener('pointerdown', e => {
     if (view !== 'calendar' || (e.pointerType === 'mouse' && e.button)) return; const g = e.target.closest('.week'); V.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); sky.move(e.clientX, e.clientY); sky.touch(e.clientX, e.clientY); hideToast();
@@ -62,10 +61,11 @@
     if (ptr.size > 1 && V.pinch) { const [a, b] = [...ptr.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; cam.x += m[0] - V.pinch.m[0]; cam.y += m[1] - V.pinch.m[1]; V.pinch.m = m; return zoomAt(m[0], m[1], V.pinch.k * Math.hypot(a[0] - b[0], a[1] - b[1]) / V.pinch.d); }
     if (press) { const dx = e.clientX - press.x, dy = e.clientY - press.y; if (!press.moved && Math.hypot(dx, dy) > (e.pointerType === 'mouse' ? 8 : 14)) { press.moved = true; stopHold(); } if (press.moved) { cam.x = press.cx + dx; cam.y = press.cy + dy; place(); } }
   });
-  const up = e => { const p = press; ptr.delete(e.pointerId); if (ptr.size < 2) V.pinch = null; if (!p || ptr.size) return; press = null; stopHold(); if (e.type === 'pointercancel' || p.moved) return; const held = performance.now() - p.t; if (p.i >= 0) held < 450 ? openCard(p.i) : toast('Keep holding for 3 seconds to open the notes'); };
+  const up = e => { const p = press; ptr.delete(e.pointerId); if (ptr.size < 2) V.pinch = null; if (!p || ptr.size) return; press = null; stopHold(); if (e.type === 'pointercancel' || p.moved) return; const held = performance.now() - p.t; if (p.i >= 0) held < Math.min(450, S.hold * 700) ? openCard(p.i) : toast(`Keep holding for ${S.hold} second${S.hold === 1 ? '' : 's'} to open the notes`); };
+  // the finger that opened the notes must not press anything in them when it lifts
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => document.body.classList.remove('held'), 350), true); addEventListener('pointerdown', () => document.body.classList.remove('held'), true);
   V.addEventListener('pointerup', up); V.addEventListener('pointercancel', up); V.addEventListener('pointerleave', () => sky.rest()); V.addEventListener('contextmenu', e => e.preventDefault());
   V.addEventListener('wheel', e => { e.preventDefault(); if (view === 'calendar') { closeCard(); zoomAt(e.clientX, e.clientY, cam.k * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016))); } }, { passive: false });
-  V.addEventListener('dblclick', e => { if (view === 'calendar' && !e.target.closest('.week')) { cam.k > 1.05 ? zoomAt(0, 0, 1) : zoomAt(e.clientX, e.clientY, 3); } });
   cal.addEventListener('keydown', e => {
     const g = e.target.closest('.week'); if (!g || view !== 'calendar') return; const i = +g.dataset.week, n = R.year.weeks.length, to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
     if (to !== undefined) { e.preventDefault(); week = (to + n) % n; cal.querySelectorAll('.week').forEach((q, k) => q.setAttribute('tabindex', k === week ? 0 : -1)); cal.querySelector(`[data-week="${week}"]`).focus({ preventScroll: true }); }
@@ -79,7 +79,7 @@
   }
   let opener = -1;
   function openCard(i, focus) {
-    week = i; opener = i; const c = $('card'), w = R.year.weeks[i]; c.innerHTML = `<h2>Week ${i + 1}</h2><p>${range(w)}. Mark the days you kept.</p><div class="days"></div><button class="main">Open notes</button>`; dayButtons(c.querySelector('.days'), i); c.querySelector('.main').onclick = () => { closeCard(); openNotes(i); }; c.hidden = false;
+    week = i; opener = i; const c = $('card'), w = R.year.weeks[i]; c.innerHTML = `<h2>Week ${i + 1}</h2><p>${range(w)}${S.legend ? '. Mark the days you kept.' : ''}</p><div class="days"></div><button class="main">Open notes</button>`; dayButtons(c.querySelector('.days'), i); c.querySelector('.main').onclick = () => { closeCard(); openNotes(i); }; c.hidden = false;
     const f = fit().at(R.pos[i]), x = f[0] * cam.k + cam.x, y = f[1] * cam.k + cam.y, r = 9 * fit().s * cam.k; c.style.left = Math.max(12, Math.min(innerWidth - c.offsetWidth - 12, x - c.offsetWidth / 2)) + 'px'; c.style.top = Math.max(12, Math.min(innerHeight - c.offsetHeight - 12, y + r + c.offsetHeight + 12 < innerHeight ? y + r + 8 : y - r - c.offsetHeight - 8)) + 'px'; if (focus) c.querySelector('button').focus();
   }
   function closeCard() { $('card').hidden = true; }
@@ -106,7 +106,7 @@
 
   // ---------- notes ----------
   function fill(i) {
-    const w = R.year.weeks[i], keys = UO.assignNotes(R.year, Object.keys(data.weeks))[i]; $('nt').textContent = 'Week ' + (i + 1); $('nr').textContent = range(w); $('wp').disabled = i === 0; $('wn').disabled = i === R.year.weeks.length - 1;
+    const w = R.year.weeks[i], keys = UO.assignNotes(R.year, Object.keys(data.weeks))[i]; $('nt').textContent = `Week ${i + 1}, ${range(w, true)}`; $('nt').title = `Week ${i + 1}, ${range(w)}`; $('wp').disabled = i === 0; $('wn').disabled = i === R.year.weeks.length - 1;
     const host = $('sections'); host.replaceChildren(); active = null; $('page').scrollTop = 0;
     editors = keys.map((key, n) => { const s = document.createElement('div'); s.className = 'sec'; if (n) { const d = new Date(key + 'T00:00Z'), h = document.createElement('h3'); h.className = 'from'; h.textContent = `Also here: the week of ${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; s.append(h); } const b = document.createElement('div'); s.append(b); host.append(s); const y = year, ed = new UO_Editor(b, data.weeks[key]?.blocks, () => Store.setWeek(y, key, ed.value())); b.addEventListener('focusin', () => { active = ed; }); return ed; }); active = editors[0];
   }
@@ -134,18 +134,20 @@
 
   // ---------- settings ----------
   function glass() { $('notes').style.setProperty('--a', 1 - S.glass / 100); $('s-clear').textContent = S.glass + '%'; } glass();
-  $('settings').onclick = () => { $('s-title').value = S.title; document.querySelector(`[name=fd][value="${S.firstDay}"]`).checked = true; $('s-move').checked = S.moving; $('s-glass').value = S.glass; glass(); $('s-turn').value = S.turn; $('s-deg').textContent = S.turn + '°'; $('s-months').checked = S.months; $('s-legend').checked = S.legend; $('s-where').textContent = Store.onDisk ? 'Notes are saved in the notes folder of the app, one file for each year.' : 'Notes are saved on this device, in this browser.'; $('dlg').showModal(); };
+  $('settings').onclick = () => { $('s-title').value = S.title; document.querySelector(`[name=fd][value="${S.firstDay}"]`).checked = true; $('s-move').checked = S.moving; $('s-glass').value = S.glass; glass(); $('s-hold').value = S.hold; $('s-sec').textContent = S.hold + ' s'; $('s-turn').value = S.turn; $('s-deg').textContent = S.turn + '°'; $('s-months').checked = S.months; $('s-legend').checked = S.legend; $('s-where').textContent = Store.onDisk ? 'Notes are saved in the notes folder of the app, one file for each year.' : 'Notes are saved on this device, in this browser.'; $('dlg').showModal(); };
   $('s-title').oninput = e => { S.title = e.target.value.trim() || 'UΩ Calendar'; names(); saveSettings(); };
   document.querySelectorAll('[name=fd]').forEach(r => { r.onchange = () => { S.firstDay = +r.value; saveSettings(); draw(); }; }); 
+  $('s-hold').oninput = e => { S.hold = +e.target.value; $('s-sec').textContent = S.hold + ' s'; }; $('s-hold').onchange = saveSettings;
   $('s-turn').oninput = e => { S.turn = +e.target.value; $('s-deg').textContent = S.turn + '°'; }; $('s-turn').onchange = saveSettings; $('s-glass').oninput = e => { S.glass = +e.target.value; glass(); }; $('s-glass').onchange = saveSettings; $('s-try').onclick = () => { $('dlg').close(); openNotes(week); };
   for (const k of ['months', 'legend']) $('s-' + k).onchange = e => { S[k] = e.target.checked; saveSettings(); draw(); };
   $('s-move').onchange = e => { S.moving = e.target.checked; saveSettings(); };
   $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); }); $('dlg').addEventListener('close', () => showBar());
 
   let toastTimer = 0; function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 3200); } function hideToast() { $('toast').hidden = true; }
+  addEventListener('keydown', async e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return; e.preventDefault(); if (e.repeat) return; await Store.flush(); if (Store.state !== 'error') toast('Saved'); }, true); // Ctrl+S
   addEventListener('keydown', e => { if (e.key !== 'Escape' || $('dlg').open) return; if (!$('card').hidden) { closeCard(); cal.querySelector(`[data-week="${opener}"]`)?.focus({ preventScroll: true }); } else closeNotes(); });
   let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { sky.resize(); closeCard(); draw(); if (view === 'notes') pose(week, 1); else place(); }, 120); });
   await goYear(year); if (!data) toast('The notes file could not be opened. Nothing was changed.');
-  await new Promise(r => setTimeout(r, 30)); const ready = UO_liveSky($('sky'), { light: .8 }); await ready.ready; sky = ready; sky.resize(); $('sky').classList.add('on'); $('sky').dataset.ms = Math.round(performance.now()); showBar(6000);
+  await new Promise(r => setTimeout(r, 30)); const ready = UO_liveSky($('sky'), { light: .8 }); await ready.ready; sky = ready; sky.resize(); UO_tail($('tail')); $('sky').classList.add('on'); $('sky').dataset.ms = Math.round(performance.now()); showBar(6000);
   if (!Store.onDisk && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); // on the website: opens without internet too
 })();

@@ -12,7 +12,7 @@
       if (server) new EventSource('/api/alive'); else navigator.storage?.persist?.(); // ask the browser not to clear the notes by itself
       return (server ? await fetch('/api/settings').then(r => r.ok ? r.json() : {}).catch(() => ({})) : local('uo-settings')) || {};
     },
-    get onDisk() { return server; },
+    get onDisk() { return server; }, get state() { return state; },
     async year(y) {
       if (cache[y]) return cache[y];
       let d; if (server) { const r = await fetch('/api/notes/' + y); d = await r.json(); if (!r.ok) throw new Error(d.error); } else d = local('uo-year-' + y);

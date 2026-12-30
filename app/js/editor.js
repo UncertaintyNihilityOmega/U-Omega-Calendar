@@ -43,6 +43,11 @@
     document.body.append(box); const h = box.offsetHeight, w = box.offsetWidth; box.style.left = Math.max(8, Math.min(innerWidth - w - 8, rect.left)) + 'px'; box.style.top = (rect.bottom + h + 12 > innerHeight ? Math.max(8, rect.top - h - 6) : rect.bottom + 6) + 'px'; mark(0);
   }
   const mark = i => { menu.at = (i + menu.items.length) % menu.items.length; [...menu.box.children].forEach((c, k) => { c.classList.toggle('on', k === menu.at); if (k === menu.at) c.scrollIntoView({ block: 'nearest' }); }); };
+  // an open menu gets the keys first, wherever the caret is, so Escape closes the menu and not the page
+  addEventListener('keydown', e => {
+    if (!menu || e.isComposing) return; const k = e.key, eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    if (k === 'ArrowDown' || k === 'ArrowUp') { eat(); mark(menu.at + (k === 'ArrowDown' ? 1 : -1)); } else if (k === 'Enter' || k === 'Tab') { eat(); menu.box.children[menu.at].click(); } else if (k === 'Escape') { eat(); closeMenu(); }
+  }, true);
   document.addEventListener('pointerdown', e => { if (menu && !menu.box.contains(e.target)) closeMenu(); }, true);
 
   class Editor {
@@ -63,7 +68,7 @@
       this.blocks.forEach((b, i) => {
         nums.length = b.depth + 1; nums[b.depth] = b.type === 'ol' ? (nums[b.depth] || 0) + 1 : 0; if (hide.has(i)) return;
         const row = el('div', 'blk', { 'data-id': b.id, 'data-type': b.type }); row.style.setProperty('--d', b.depth); if (b.color) row.dataset.c = b.color; if (b.checked) row.classList.add('checked');
-        const grip = el('button', 'grip', { type: 'button', 'aria-label': 'Block options', textContent: '⋮⋮', tabIndex: -1 }); grip.onclick = () => this.blockMenu(b.id, grip); row.append(grip);
+        const grip = el('button', 'grip', { type: 'button', 'aria-label': 'Block options', textContent: '⋮⋮', tabIndex: -1 }); grip.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.blockMenu(b.id, grip); } }; grip.title = 'Drag to move, click for options'; grip.onpointerdown = e => this.drag(e, b.id, grip); row.append(grip);
         if (b.type === 'hr') { row.append(el('hr')); this.root.append(row); return; }
         if (b.type === 'todo') { const c = el('button', 'mk box', { type: 'button', role: 'checkbox', 'aria-checked': !!b.checked, 'aria-label': 'Done' }); c.onclick = () => { this.snap(); b.checked = !b.checked; this.commit(); }; row.append(c); }
         if (b.type === 'ul') row.append(el('span', 'mk dot', { 'aria-hidden': 'true' })); if (b.type === 'ol') row.append(el('span', 'mk num', { textContent: nums[b.depth] + '.' }));
@@ -92,7 +97,6 @@
 
     key(b, tx, e) {
       if (e.isComposing) return; const mod = e.ctrlKey || e.metaKey, k = e.key;
-      if (menu) { if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); return mark(menu.at + (k === 'ArrowDown' ? 1 : -1)); } if (k === 'Enter' || k === 'Tab') { e.preventDefault(); return menu.box.children[menu.at].click(); } if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); return closeMenu(); } }
       if (mod && k.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? this.travel(this.redo, this.undo) : this.travel(this.undo, this.redo); }
       if (mod && k.toLowerCase() === 'y') { e.preventDefault(); return this.travel(this.redo, this.undo); }
       if (mod && 'biu'.includes(k.toLowerCase())) { e.preventDefault(); return this.format({ b: 'bold', i: 'italic', u: 'underline' }[k.toLowerCase()]); }
@@ -130,6 +134,26 @@
     setType(type) { const b = this.current(), off = selection(this.text(b.id) || this.root)?.[0] || 0; this.snap(); if (b.type === 'hr') { const n = this.make({ type }); this.blocks.push(n); return this.commit(n.id); } this.turn(b, b.type === type ? 'p' : type, off); }
     format(cmd, value) { const b = this.current(), tx = this.text(b.id), s = tx && selection(tx); if (!s) { tx?.focus(); return; } this.snap(); document.execCommand('styleWithCSS', false, false); document.execCommand(cmd, false, value); b.html = clean(tx); this.commit(b.id, ...s); }
     color(name) { const b = this.current(), tx = this.text(b.id), s = tx && selection(tx); if (s && s[0] !== s[1]) return this.format('foreColor', COLORS[name]); this.snap(); if (name === 'none') delete b.color; else b.color = name; this.commit(tx ? b.id : null, s?.[0] || 0); } // nothing selected: the whole line
+    // Hold the handle and move: a gold line shows where the block will land. Moving sideways changes how deep it sits.
+    drag(e, id, grip) {
+      if (e.button) return; e.preventDefault(); closeMenu(); const pid = e.pointerId, x0 = e.clientX, y0 = e.clientY, page = this.root.closest('.page'), i = this.index(id), b = this.blocks[i], n = this.end(i) - i, line = el('div', 'drop'), own = new Set(this.blocks.slice(i, i + n).map(q => q.id));
+      let on = false, spot = null, y = y0, x = x0, timer = 0; grip.setPointerCapture?.(pid);
+      const aim = () => {
+        const rows = [...this.root.querySelectorAll('.blk')].filter(r => !own.has(r.dataset.id)), top = this.root.getBoundingClientRect(); let k = rows.findIndex(r => { const q = r.getBoundingClientRect(); return y < q.top + q.height / 2; }); if (k < 0) k = rows.length;
+        const prev = rows[k - 1] && this.blocks[this.index(rows[k - 1].dataset.id)], next = rows[k] && this.blocks[this.index(rows[k].dataset.id)], shut = prev?.type === 'toggle' && prev.open === false, step = parseFloat(getComputedStyle(this.root).fontSize) * 1.7;
+        const max = prev ? Math.min(6, prev.depth + (shut || prev.type === 'hr' ? 0 : 1)) : 0, min = Math.min(max, next ? next.depth : 0), depth = Math.max(min, Math.min(max, b.depth + Math.round((x - x0) / step)));
+        spot = { before: next?.id || null, after: prev?.id || null, depth }; const edge = rows[k] ? rows[k].getBoundingClientRect().top : rows[k - 1] ? rows[k - 1].getBoundingClientRect().bottom : top.top; line.style.cssText = `top:${edge - top.top - 1.5}px;left:${depth * step}px;right:0`;
+      };
+      const move = ev => { if (ev.pointerId !== pid) return; x = ev.clientX; y = ev.clientY; if (!on && Math.hypot(x - x0, y - y0) > 4) { on = true; document.body.classList.add('dragging'); this.root.querySelectorAll('.blk').forEach(r => { if (own.has(r.dataset.id)) r.classList.add('lift'); }); this.root.append(line); timer = setInterval(() => { const p = page.getBoundingClientRect(), up = p.top + 46 - y, down = y - p.bottom + 46, v = up > 0 ? -up : down > 0 ? down : 0; if (v) { page.scrollTop += Math.max(-14, Math.min(14, v * .3)); aim(); } }, 16); } if (on) aim(); };
+      const stop = (drop, ev) => {
+        removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); removeEventListener('keydown', esc, true); clearInterval(timer); line.remove(); document.body.classList.remove('dragging'); this.root.querySelectorAll('.lift').forEach(r => r.classList.remove('lift'));
+        if (!on) { if (drop) this.blockMenu(id, grip); return; } if (!drop || !spot) return;
+        const part = this.blocks.slice(i, i + n), rest = this.blocks.filter(q => !own.has(q.id)); let at = spot.before ? rest.findIndex(q => q.id === spot.before) : rest.length; if (at === i && spot.depth === b.depth) return;
+        this.snap(); const d = spot.depth - b.depth; part.forEach(q => { q.depth = Math.min(6, q.depth + d); }); rest.splice(at, 0, ...part); this.blocks = rest; this.commit(b.type === 'hr' ? null : id, 0);
+      };
+      const up = ev => { if (ev.pointerId === pid) stop(true); }, cancel = ev => { if (ev.pointerId === pid) stop(false); }, esc = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); stop(false); } };
+      addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', cancel, true); addEventListener('keydown', esc, true);
+    }
     blockMenu(id, at) {
       const b = this.blocks[this.index(id)];
       openMenu(at.getBoundingClientRect(), [['up', 'Move up'], ['down', 'Move down'], ['copy', 'Duplicate'], ['del', 'Delete'], ...TYPES.filter(t => t[0] !== b.type && t[0] !== 'hr').map(t => [t[0], 'Turn into ' + t[1].toLowerCase()])], what => {

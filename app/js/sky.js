@@ -8,8 +8,8 @@ float stars(vec2 p,float g,float keep,float r){vec2 q=p*g,i=floor(q),f=fract(q);
 void main(){
  vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;uv=(uv-C.xy)/C.z+C.xy;
  float lit=0.;vec2 push=vec2(0.);
- for(int i=0;i<4;i++){vec2 d=uv-P[i].xy;float g=exp(-dot(d,d)*P[i].z)*P[i].w;push+=(V[i].xy+vec2(-d.y,d.x)*V[i].z)*g;lit+=g*.05;   // the pointer stirs the sky slowly
-  vec4 q=W[i];vec2 e=uv-q.xy;float l=length(e)+1e-4,a=q.z,ring=exp(-pow((l-.03-a*.085)*9.,2.))*smoothstep(0.,.9,a)*(1.-smoothstep(1.2,4.5,a))*q.w;push+=e/l*ring*.014;lit+=ring*.12;}   // a tap: one soft, slow ring
+ for(int i=0;i<4;i++){vec2 d=uv-P[i].xy;float g=exp(-dot(d,d)*P[i].z)*P[i].w;push+=(V[i].xy+vec2(-d.y,d.x)*V[i].z)*g;lit+=g*.13;   // the pointer stirs the sky slowly
+  vec4 q=W[i];vec2 e=uv-q.xy;float l=length(e)+1e-4,a=q.z,ring=exp(-pow((l-.03-a*.085)*9.,2.))*smoothstep(0.,.9,a)*(1.-smoothstep(1.2,4.5,a))*q.w;push+=e/l*ring*.034;lit+=ring*.26;}   // a tap: one soft, slow ring
  vec2 p=uv-push+vec2(Q,0.);
  vec2 flow=vec2(sin(p.y*5.+T*.11)+.6*sin(p.x*7.-T*.07),cos(p.x*4.6-T*.09)+.6*sin(p.y*8.+T*.06))*.0065;
  vec2 drift=vec2(sin(T*.021),cos(T*.017))*.055;
@@ -47,10 +47,10 @@ void main(){
       draw(t) {
         const dt = Math.min(.1, Math.max(0, t - last)); last = t; rings.forEach(p => { p[2] += dt; if (p[2] > 4.6) p[3] = 0; });
         // four points follow the pointer, each one lazily after the one before, so every movement starts and ends softly
-        if ((idle += dt) > .5) want = 0; power += (want - power) * (1 - Math.exp(-dt / (want ? .7 : 1.1)));
-        if (goal) trail.forEach((p, i) => { const g = i ? trail[i - 1] : { x: goal[0], y: goal[1] }, f = 1 - Math.exp(-dt / (.28 + i * .1)), ox = p.x, oy = p.y; p.x += (g.x - p.x) * f; p.y += (g.y - p.y) * f; const s = 1 - Math.exp(-dt / .55), k = dt > 0 ? 1 / dt : 0; p.vx += ((p.x - ox) * k - p.vx) * s; p.vy += ((p.y - oy) * k - p.vy) * s; });
-        const soft = p => { const l = Math.hypot(p.vx, p.vy) || 1e-6, m = .030 * (1 - Math.exp(-l * 1.6)) / l; return [p.vx * m, p.vy * m, .10 * (1 - Math.exp(-l * 1.2)), 0]; }; // however fast the hand moves, the sky never moves far
-        gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(live); const u = n => gl.getUniformLocation(live, n); gl.uniform2f(u('R'), canvas.width, canvas.height); gl.uniform1f(u('T'), t); gl.uniform3f(u('C'), ...cam); gl.uniform1f(u('Q'), pan); gl.uniform4fv(u('P'), trail.flatMap((p, i) => [p.x, p.y, 26 - i * 4, power * (1 - i * .18)])); gl.uniform4fv(u('V'), trail.flatMap(soft)); gl.uniform4fv(u('W'), rings.flat()); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u('K'), 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if ((idle += dt) > .5) want = 0; power += (want - power) * (1 - Math.exp(-dt / (want ? .45 : 1.2)));
+        if (goal) trail.forEach((p, i) => { const g = i ? trail[i - 1] : { x: goal[0], y: goal[1] }, f = 1 - Math.exp(-dt / (.2 + i * .1)), ox = p.x, oy = p.y; p.x += (g.x - p.x) * f; p.y += (g.y - p.y) * f; const s = 1 - Math.exp(-dt / .55), k = dt > 0 ? 1 / dt : 0; p.vx += ((p.x - ox) * k - p.vx) * s; p.vy += ((p.y - oy) * k - p.vy) * s; });
+        const soft = p => { const l = Math.hypot(p.vx, p.vy) || 1e-6, m = .062 * (1 - Math.exp(-l * 2.4)) / l; return [p.vx * m, p.vy * m, .26 * (1 - Math.exp(-l * 1.8)), 0]; }; // however fast the hand moves, the sky never moves far
+        gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(live); const u = n => gl.getUniformLocation(live, n); gl.uniform2f(u('R'), canvas.width, canvas.height); gl.uniform1f(u('T'), t); gl.uniform3f(u('C'), ...cam); gl.uniform1f(u('Q'), pan); gl.uniform4fv(u('P'), trail.flatMap((p, i) => [p.x, p.y, 17 - i * 2.5, power * (1 - i * .18)])); gl.uniform4fv(u('V'), trail.flatMap(soft)); gl.uniform4fv(u('W'), rings.flat()); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u('K'), 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
     };
     return S;

@@ -29,7 +29,8 @@ for (let y = 1970; y <= 2199; y++) {
 }
 // colours: a week between two months uses both; the first week is black
 const s = UO.render(2027, { font: UO_FONTS[0] }).svg, T = UO.THEMES[0], day = d => s.split(`data-date="${d}"`)[1].split('</g>')[0];
-ok(day('2027-01-31').includes(T.odd) && day('2027-02-01').includes(T.even), 'Jan 31 / Feb 1 colours'); ok(['2027-01-01', '2027-01-03', '2027-01-09'].every(d => day(d).includes('"#000"')), 'first week black'); ok(!s.includes('data-date="2028'), 'no 2028 day');
+ok(day('2027-01-31').includes(T.odd) && day('2027-02-01').includes(T.even), 'Jan 31 / Feb 1 colours'); ok(['2027-01-01', '2027-01-03', '2027-01-09'].every(d => day(d).includes(`"${T.first}"`)) && ![T.odd, T.even, T.done].includes(T.first), 'first week has its own colour'); ok(!s.includes('data-date="2028'), 'no 2028 day');
+{ const off = UO.render(2027, { font: UO_FONTS[1], legend: false }).svg; ok(s.includes('class="arrow"') && !off.includes('class="arrow"') && !off.includes('class="legend"'), 'arrow and descriptions switch off together'); }
 ok(UO_FONTS.length === 20 && UO_FONTS.every(F => [...'UΩCalendar2027JFMASONDjfmsobgyptuvhiİğş'].every(c => F.glyphs[c]?.[1].length > 20)), '20 fonts with all letters');
 ok(new Set(UO_FONTS.map(F => F.glyphs.R[1])).size === 20, 'fonts are all different');
 console.log(`${n - bad}/${n} passed`); process.exit(bad ? 1 : 0);

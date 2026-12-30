@@ -8,13 +8,16 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - Weeks start on Sunday. Monday will be a setting that must never move or lose notes.
 - Days before the first full week (1 and 2 Jan 2027) belong to week 1, as lines under it. Their notes are saved with week 1.
 - The last week stops on 31 December.
-- Odd months have slightly darker borders, even months slightly lighter. Each day part takes the colour of its own month. Week 1 is black.
+- Odd months have slightly darker borders, even months slightly lighter. Each day part takes the colour of its own month. Week 1 is amethyst, a colour no month uses, because July passes through it.
 - Every week holds a four-pointed star. Done days turn star yellow.
 - Default theme: Starry Night. Colours live in `THEMES` in `app/js/engine.js`, so a new theme is one more entry.
 - Titles and months use font 2, Looking Glass (chosen 2026-12-30), with a border and an interior.
 - Opening notes turns the calendar 120 degrees, so the view ends behind the week. The angle is a setting.
 - Notes open in a floating squircle window. Days are marked only in the small window of a week, never in the notes.
-- The touch effect on the sky must stay slow and soft.
+- The effect of the mouse on the sky is strong but soft, never sudden. A starry tail follows the mouse.
+- Holding a week opens its notes after 2.5 seconds; a setting. Double-click does nothing.
+- The switch for the descriptions also hides the small arrow at the first week and the hint in the window of a week.
+- No marks on weeks that have notes (the user found the dot confusing).
 - The bar is at the top. Settings is a gear. Theme and Settings are icons, not words.
 - Settings can hide the month names and the descriptions under the calendar.
 - Notes stay local on every device for now. If they are synced later, the user prefers Google Drive.

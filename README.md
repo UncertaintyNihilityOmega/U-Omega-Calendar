@@ -4,7 +4,7 @@ A free calendar and planner drawn as an infinity chain of weeks in a starry nigh
 mark the days you kept, close the ring, and the star lights up. Hold a week and the whole calendar turns around to
 open its notes, with to-dos, lists, headings, toggles and coloured text.
 
-**Open it:** https://uncertaintynihilityomega.github.io/U-Omega-Calendar/
+**Open it:** https://uncertaintynihilityomega.github.io/U-Omega-Calendar/app/
 
 **On a phone:** open the link, then choose "Add to Home screen" in the browser menu. After the first visit it also
 opens without internet.
@@ -26,9 +26,12 @@ run `node server.mjs --open`.
 | Do this | It does |
 |---|---|
 | Click a week | opens a small window to mark its days |
-| Hold a week for 3 seconds | the calendar turns and opens the notes of that week |
+| Hold a week for 2.5 seconds | the calendar turns and opens the notes of that week |
 | Mouse wheel or pinch | zooms, in the calendar and in the notes (with Ctrl) |
 | Move to the top of the screen | brings back the top bar: title, year, theme, settings |
+| Drag the ⋮⋮ beside a line | moves it, with everything inside it. Sideways changes how deep it sits |
+| Click the ⋮⋮ | turn into another kind, move, duplicate, delete |
+| Ctrl+S | saves at once (notes also save by themselves) |
 | Type `/` in the notes | shows every kind of block |
 | Type `#`, `-`, `1.`, `[]`, `>` or `"` and a space | heading, bullet, number, to-do, toggle, quote |
 

@@ -52,8 +52,8 @@
   // ---------- themes ----------
   const THEMES = [{
     id: 'starry-night', name: 'Starry Night',
-    odd: '#3f7bf0', even: '#b4dcff', first: '#000', firstHalo: '#d6e6ff', done: '#ffd75e', doneGlow: '#ffb92e',
-    disc: ['#16306e', '#081233'], firstDisc: ['#f2f7ff', '#86a9ea'], litDisc: ['#fff0b3', '#e79a1c'],
+    odd: '#3f7bf0', even: '#b4dcff', first: '#d3a4ff', firstHalo: '#2a1157', firstGlow: '#9a5cf0', done: '#ffd75e', doneGlow: '#ffb92e',
+    disc: ['#16306e', '#081233'], firstDisc: ['#4a2590', '#150a38'], litDisc: ['#fff0b3', '#e79a1c'],
     letter: { fill: '#fff1c4', odd: '#2450cc', even: '#5ea6f5', title: '#2f63dc' }, letterDark: '#050b22',
     star: { edge: '#4a2a0c', gold: '#e8a52a', light: '#ffe28a', core: '#fffdf2' }, text: '#dfeaff',
   }];
@@ -145,7 +145,7 @@
   function defs(T) {
     const g = (id, a, b, o1 = 1, o2 = 1, mid) => `<radialGradient id="${id}"><stop offset="0" stop-color="${a}" stop-opacity="${o1}"/>${mid || ''}<stop offset="1" stop-color="${b}" stop-opacity="${o2}"/></radialGradient>`;
     return '<defs>' + g('uo-disc', T.disc[0], T.disc[1], .95, .95) + g('uo-first', T.firstDisc[0], T.firstDisc[1]) + g('uo-lit', T.litDisc[0], T.litDisc[1]) +
-      g('uo-glow', '#ffe7a0', '#ffc24a', .85, 0) + g('uo-moon', '#a9c6ff', '#a9c6ff', .85, 0, '<stop offset=".62" stop-color="#8db2ff" stop-opacity=".6"/>') + '</defs>';
+      g('uo-glow', '#ffe7a0', '#ffc24a', .85, 0) + g('uo-moon', T.firstGlow, T.firstGlow, .7, 0, `<stop offset=".55" stop-color="${T.firstGlow}" stop-opacity=".42"/>`) + '</defs>';
   }
 
   function render(year, o = {}) {
@@ -159,7 +159,7 @@
     });
     s += '</g>';
     Y.weeks.forEach((w, i) => { s += week(w, pos[i], T, done); });
-    { const q = Math.SQRT1_2, x = pos[0].x - 7.9 * q, y = pos[0].y - 7.9 * q; s += `<path class="arrow" transform="translate(${f(x)} ${f(y)}) rotate(-45)" d="M0 -1.5L1.15 .9L0 .35L-1.15 .9Z" fill="${T.done}" stroke="#000" stroke-width=".22" stroke-linejoin="round"/>`; }
+    if (o.legend !== false) { const q = Math.SQRT1_2, x = pos[0].x - 7.9 * q, y = pos[0].y - 7.9 * q; s += `<path class="arrow" transform="translate(${f(x)} ${f(y)}) rotate(-45)" d="M0 -1.5L1.15 .9L0 .35L-1.15 .9Z" fill="${T.done}" stroke="#000" stroke-width=".22" stroke-linejoin="round"/>`; }
     const L = T.letter, labels = monthLabels(Y, pos, font, cap, P);
     if (o.months !== false) labels.forEach(l => { s += word(font, l.name, l.x, l.y, cap, 'middle', { cls: 'month', fill: L.fill, stroke: l.month % 2 ? L.even : L.odd, dark: T.letterDark }); });
     if (o.title !== null) {

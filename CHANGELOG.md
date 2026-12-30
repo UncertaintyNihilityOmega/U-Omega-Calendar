@@ -26,3 +26,12 @@
 - The sky reacts to your touch slowly and softly.
 - Settings is a gear icon.
 - A website version that installs on a phone and opens without internet.
+### Part 5: Finer touches
+- Drag a line of your notes by its ⋮⋮ handle to move it. A gold line shows where it lands.
+- A starry tail follows the mouse, and the sky reacts more strongly.
+- The first week is amethyst instead of black.
+- Holding a week opens its notes after 2.5 seconds, and Settings has a slider for it.
+- The week and its dates are in the top bar of the notes window.
+- Ctrl+S saves your notes.
+- Hiding the descriptions also hides the small arrow and the hint in the window of a week.
+- Gone: zoom on double-click, and the yellow dot on weeks with notes.
