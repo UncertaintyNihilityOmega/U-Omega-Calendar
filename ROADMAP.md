@@ -26,7 +26,7 @@
 - 15 Lock screen: centered, year setting, circle switch (2026-12-30).
 - 16 Steampunk theme with the background Pinhole Planetarium, loved by the user, runs on the real phone (2026-12-30).
 - 18 Automatic updates: the real phone moved to a published version by itself (2026-12-30).
+- 17, 19, 20 Nature, Higanbana and Mosaic: smooth and quick to open on the real phone (2026-12-30).
 ## For the user
 - **Lock screen**: tomorrow, look whether the mark has moved to the new day without opening the app. It shows only when the lock screen shows the current year.
 - **Signing key**: keep a private copy of `android/signing.jks`, for example on a USB stick.
-- 17, 19, 20 Nature, Higanbana and Mosaic: smooth and quick to open on the real phone (2026-12-30).
