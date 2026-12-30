@@ -16,7 +16,11 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - The Steampunk background is Pinhole Planetarium, chosen from 30 (2026-12-30): a mix of gears, star map and hexagonal plates. The plates are a little see-through and shrink to nothing under the hand. The wall behind the wheels is rippled sand that glows orange, never plain (the user found a paler, softer sand worse).
 - The lock screen follows the current theme.
 - The Android app updates itself, with a switch in its Settings. It is off until the user of the phone turns it on, because Android asks for that permission.
-- Third theme, later: Nature, with a background full of huge leaves.
+- Third theme: Nature, after `Inspiration/leafs.png` and `lotus.jpg`. The weeks are lotus flowers from above. The day ring goes around the lotus, not across it; around a spiky flower like the spider lily it must be small and sit at the heart (`ring: 3.05`), or every flower looks like a wheel.
+- Fourth theme: Higanbana, red spider lilies from above. Five backgrounds, a choice in Settings: The Field Below (the usual one), The Stitched Field, Torn Like Glass, The Shattered River, The Other Shore (2026-12-30, from 20 ideas and then 10 hybrids).
+- Fifth theme: Mosaic, crystals over glass shards. Four crystals, a choice in Settings: Crown of Four (the usual one), Opal Mosaic, Diamond Sun, Hyper Opal (2026-12-30, chosen the same way).
+- Loading a theme: the slow part is the graphics driver translating a background, seconds the first time and almost nothing later. So a small picture (`app/soon/`) shows first, and `warmUp()` in `app.js` prepares the other backgrounds while nothing else happens. After changing a background, run `node tools/make-soon.mjs`.
+- A choice that belongs to one theme is visible in Settings only while that theme is on (`choice` in `THEMES`).
 - Titles and months use font 2, Looking Glass (chosen 2026-12-30), with a border and an interior.
 - Opening notes turns the calendar 120 degrees, so the view ends behind the week. The angle is a setting.
 - Notes open in a floating squircle window. Days are marked only in the small window of a week, never in the notes.
@@ -41,6 +45,8 @@ UΩ Calendar: a calendar and planner for phone and PC, drawn as an infinity chai
 - `fonts/font-sheet.pdf`, `fonts/ttf/`: the 20 fonts. They are drawn by `tools/make-fonts.mjs`, not copied from any font.
 - `app/js/engine.js`: dates, ring positions, SVG drawing for any year. `app/js/sky.js`: the moving background of Starry Night.
 - `app/js/gears.js`: draws the turning weeks; `UO.train` in `engine.js` says how they mesh. `app/js/steam.js`: runs the Steampunk background and remembers the hand (heat, trace, wind, water). `app/js/steam-backs.js`: the background.
+- `app/js/blooms.js`: draws weeks that are flowers or crystals; its first lines say how to add one. `app/js/nature.js`: the background and the lotus of Nature. `app/leaves.webp` is painted by `tools/make-leaves.mjs`. `app/js/higanbana.js`: its five backgrounds and the spider lily. `app/js/mosaic.js`: its background and four crystals.
+- `Inspiration/gallery/`: the page for choosing new themes (the first 20 and the 10 hybrids of each, also the ones not chosen), and `shot.mjs`, which takes pictures of any page. Not on GitHub.
 - `app/js/app.js`: calendar view, top bar, flight to a week, notes view. `editor.js`: the block editor. `store.js`: saving.
 - `app/js/sync.js`: joining (base, mine, theirs), encryption, Drive files. The rules are in `docs/google-drive-setup.md`. `drive.mjs` (PC) and `Drive.java` (Android) only add the key to a request; the page never sees it.
 - `wifi.mjs` (PC) and `Wifi.java` (Android): home Wi-Fi sync. The PC keeps the encrypted copy in `notes/.sync/wifi/`. Port 47290: UDP to be found, TCP to talk. Both files must change together, and `tools/pretend-phone.mjs` with them.

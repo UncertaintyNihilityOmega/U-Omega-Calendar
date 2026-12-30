@@ -23,8 +23,8 @@ foreach ($d in @(
 }
 $java = "$Tools\jdk\bin\java.exe"; $keytool = "$Tools\jdk\bin\keytool.exe"; $bt = "$Tools\build-tools"; $android = "$Tools\platform\android.jar"
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
-New-Item -ItemType Directory -Force "$out\classes", "$out\assets\app\js", "$out\assets\app\css", "$out\assets\app\fonts", "$repo\download" | Out-Null
-Copy-Item "$repo\app\index.html", "$repo\app\sky.webp", "$repo\app\icon.png", "$repo\app\icon-192.png" "$out\assets\app"; foreach ($d in 'js', 'css', 'fonts') { Copy-Item "$repo\app\$d\*" "$out\assets\app\$d" }
+New-Item -ItemType Directory -Force "$out\classes", "$out\assets\app\js", "$out\assets\app\css", "$out\assets\app\fonts", "$out\assets\app\soon", "$repo\download" | Out-Null
+Copy-Item "$repo\app\index.html", "$repo\app\sky.webp", "$repo\app\leaves.webp", "$repo\app\icon.png", "$repo\app\icon-192.png" "$out\assets\app"; foreach ($d in 'js', 'css', 'fonts', 'soon') { Copy-Item "$repo\app\$d\*" "$out\assets\app\$d" }
 
 # year, month, day, hour and ten minutes: every build is newer than the one before
 $now = Get-Date; $code = $now.ToString('yyMMddHH') + [Math]::Floor($now.Minute / 10)

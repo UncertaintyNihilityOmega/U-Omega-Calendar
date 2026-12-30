@@ -2,7 +2,7 @@
 (async function () {
   'use strict';
   const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)');
-  const S = { title: 'UΩ Calendar', firstDay: 0, theme: 0, moving: true, months: true, legend: true, ring: true, turn: 120, glass: 55, hold: 2.5, lock: false, lockYear: 'auto', zoom: 1 }, Store = UO_store;
+  const S = { title: 'UΩ Calendar', firstDay: 0, theme: 0, moving: true, months: true, legend: true, ring: true, turn: 120, glass: 55, hold: 2.5, lock: false, lockYear: 'auto', zoom: 1, higanbana: 'below', mosaic: 'crown' }, Store = UO_store;
   const saved = await Store.init(); for (const k in S) if (typeof saved[k] === typeof S[k]) S[k] = saved[k]; if (!UO.THEMES[S.theme]) S.theme = 0;
   const saveSettings = () => Store.settings(S), localDay = (now = new Date()) => new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); let today = localDay();
   let year = UO.yearNow(), data = null, R = null, view = 'calendar', week = 0, editors = [];
@@ -10,18 +10,27 @@
 
   // ---------- background and gears ----------
   const none = { resize() {}, draw() {}, touch() {}, lift() {}, move() {}, rest() {}, camera() {}, active: false }; let sky = none, starry = null, steam = null, tail = null, lastDraw = 0, warped = false;
-  const gears = UO_gears($('gears')), theme = () => UO.THEMES[S.theme], flat = { x: 0, y: 0, k: 1, px: 0, py: 0, turn: 0 }; // gears is null without a graphics card; then they stand still in the picture
-  $('gears').machine = gears; // for tools/apptest.mjs
+  const gears = UO_gears($('gears')), theme = () => UO.THEMES[S.theme], flat = { x: 0, y: 0, k: 1, px: 0, py: 0, turn: 0 }; let flowers = null; // gears is null without a graphics card; then they stand still in the picture
+  const art = () => theme().gears ? gears : theme().bloom ? flowers ||= UO_bloom($('blooms')) : null; // what draws the weeks of this theme: turning gears, or flowers (blooms.js)
+  $('gears').machine = gears; Object.defineProperty($('blooms'), 'machine', { get: () => flowers }); Object.defineProperty($('steam'), 'machine', { get: () => steam }); // for tools/apptest.mjs
   document.body.dataset.theme = theme().id;
   requestAnimationFrame(function loop(t) {
-    const quick = sky.active || view === 'moving' || warped, on = S.moving && !still.matches, wheels = gears && theme().gears;
-    if (!document.hidden && t - lastDraw > (quick || (wheels && gears.active) ? 15 : 32)) { if (on || quick) sky.draw(t / 1000); if (wheels && !still.matches) gears.step(t / 1000, on); lastDraw = t; warped = view === 'moving'; }
-    if (wheels && gears.dirty && view !== 'moving') gears.paint(); requestAnimationFrame(loop);
+    const quick = sky.active || view === 'moving' || warped, on = S.moving && !still.matches, wheels = art();
+    if (!document.hidden && t - lastDraw > (quick || wheels?.active ? 15 : 32)) { if (on || quick) sky.draw(t / 1000); if (wheels && !still.matches) wheels.step(t / 1000, on); lastDraw = t; warped = view === 'moving'; }
+    if (wheels?.dirty && view !== 'moving') wheels.paint(); requestAnimationFrame(loop);
   });
+  // A small picture of the next background fills the time until the real one is ready.
+  const soon = $('soon'), backOf = T => UO.chosen(T, 'back', S), preview = id => `soon/${id}-${innerHeight > innerWidth * 1.1 ? 'tall' : 'wide'}.webp`, spotOf = id => UO_backs.findIndex(b => b.id === id);
+  function showSoon(id) { if (!id || steam?.shown === id) return soon.classList.remove('on'); soon.style.backgroundImage = `url(${preview(id)})`; soon.classList.add('on'); }
+  /** gets the other backgrounds ready, one after another, while nothing else happens. The browser remembers them, so this is work for one time */
+  let warming = false; async function warmUp() {
+    if (warming || !steam?.warm) return; warming = true; const T = UO.THEMES, after = [...T.slice(S.theme + 1), ...T.slice(0, S.theme)].map(backOf), own = theme().choice?.of === 'back' ? theme().choice.list : [];
+    try { for (const id of [...own, ...after]) if (id) { do await new Promise(r => setTimeout(r, 900)); while (document.hidden || view === 'moving' || sky.active); new Image().src = preview(id); await steam.warm(spotOf(id)); } } catch (e) { console.warn(e); } warming = false;
+  }
   async function useTheme(first) { // the background, the colours and the tail of the theme in use
-    const T = theme(); document.body.dataset.theme = T.id; document.querySelector('meta[name=theme-color]').content = T.gears ? '#120a05' : '#050b22'; window.UO_ask?.('look', { color: T.gears ? '#120a05' : '#050b22' }).catch(() => {}); tail?.kind(T.gears ? 'gear' : 'star'); if (gears && !T.gears) { gears.held = -1; gears.set([], 1, 0, 0); gears.paint(); }
-    let next; try { if (T.gears) { steam ||= UO_steam($('steam')) || { ...none, set() { $('steam').style.background = '#1d1008'; } }; await steam.set(0); next = steam; } else { if (!starry) { const s = UO_liveSky($('sky'), { light: .8 }); await s.ready; starry = s; } next = starry; } } catch (e) { console.error(e); if (!first) toast('This background does not work on this device'); return; }
-    if (T !== theme()) return; sky = next; sky.resize(); $('sky').classList.toggle('on', !T.gears); $('steam').classList.toggle('on', !!T.gears); if (view === 'notes') pose(week, 1); else if (view === 'calendar') place();
+    const T = theme(); document.body.dataset.theme = T.id; document.querySelector('meta[name=theme-color]').content = T.bar; window.UO_ask?.('look', { color: T.bar }).catch(() => {}); tail?.kind(T.tail); showSoon(backOf(T)); for (const a of [gears, flowers]) if (a && a !== art()) { a.held = -1; a.set([], 1, 0, 0); a.paint(); }
+    let next; try { if (T.back) { steam ||= UO_steam($('steam')) || { ...none, plain: true, set() {} }; await steam.set(spotOf(backOf(T))); next = steam; } else { if (!starry) { const s = UO_liveSky($('sky'), { light: .8 }); await s.ready; starry = s; } next = starry; } } catch (e) { console.error(e); if (!first) toast('This background does not work on this device'); return; }
+    if (T !== theme()) return; sky = next; sky.resize(); $('sky').classList.toggle('on', !T.back); $('steam').classList.toggle('on', !!T.back && !steam.plain); if (!steam?.plain && (!T.back || steam.shown === backOf(T))) soon.classList.remove('on'); if (view === 'notes') pose(week, 1); else if (view === 'calendar') place();
   }
 
   // ---------- words in the calendar's own lettering ----------
@@ -35,7 +44,7 @@
   const range = (w, short) => { const all = [...w.extras, ...w.days], a = all[0], b = all.at(-1); return (a.month === b.month ? `${a.day}${b === a ? '' : '–' + b.day} ${MON[b.month]}` : short ? `${a.day} ${MON[a.month].slice(0, 3)} – ${b.day} ${MON[b.month].slice(0, 3)}` : `${a.day} ${MON[a.month]} – ${b.day} ${MON[b.month]}`) + ' ' + year; };
   function draw() {
     const portrait = innerHeight > innerWidth * 1.1, focus = document.activeElement?.closest?.('.week')?.dataset.week;
-    R = UO.render(year, { font: UO_FONT, firstDay: S.firstDay, theme: S.theme, done: data.done, title: null, portrait, months: S.months, legend: S.legend, gears: !gears, hands: true }); cal.setAttribute('viewBox', R.view.join(' ')); cal.innerHTML = R.svg; if (gears && R.gears) { const f = fit(), [x, y] = f.at({ x: 0, y: 0 }); gears.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); gears.set(R.gears, f.s, x, y); } setHands();
+    R = UO.render(year, { font: UO_FONT, firstDay: S.firstDay, theme: S.theme, done: data.done, title: null, portrait, months: S.months, legend: S.legend, gears: !gears, hands: true }); cal.setAttribute('viewBox', R.view.join(' ')); cal.innerHTML = R.svg; const a = art(); if (a) { const f = fit(), [x, y] = f.at({ x: 0, y: 0 }); a.resize(innerWidth, innerHeight, Math.min(2, Math.max(R.blooms ? 1.5 : 1, devicePixelRatio || 1))); if (R.blooms) a.use(UO_blooms.find(b => b.id === UO.chosen(R.theme, 'bloom', S))); a.set(R.gears || R.blooms, f.s, x, y); } setHands();
     const keys = UO.assignNotes(R.year, Object.keys(data.weeks));
     cal.querySelectorAll('.week').forEach((g, i) => {
       const w = R.year.weeks[i], n = keys[i].some(k => data.weeks[k]); g.setAttribute('role', 'button'); g.setAttribute('tabindex', i === week ? 0 : -1); g.setAttribute('aria-label', `Week ${i + 1}, ${range(w)}${n ? ', has notes' : ''}`);
@@ -47,7 +56,7 @@
   function setHands() { const h = cal.querySelector('.hands'); if (!h) return; const d = new Date(), m = d.getMinutes(); h.querySelector('.hour').setAttribute('transform', `rotate(${(d.getHours() % 12) * 30 + m / 2})`); h.querySelector('.minute').setAttribute('transform', `rotate(${m * 6})`); } setInterval(setHands, 5000); // week 1 of a gear theme shows the time
   const fit = () => { const [vx, vy, vw, vh] = R.view, s = Math.min(innerWidth / vw, innerHeight / vh); return { s, at: p => [(p.x - vx) * s + (innerWidth - vw * s) / 2, (p.y - vy) * s + (innerHeight - vh * s) / 2] }; };
   const FINE = 4, fine = on => { const v = on ? FINE * 100 + '%' : ''; if (cal.style.width !== v) { cal.style.width = v; cal.style.height = v; } }; // drawn 4x larger during the flight, so the big week stays sharp
-  function place() { fine(false); const m = 80; cam.k = Math.max(1, Math.min(14, cam.k)); const lx = innerWidth * (1 - cam.k), ly = innerHeight * (1 - cam.k), e = cam.k > 1.001 ? m : 0; cam.x = Math.max(lx - e, Math.min(e, cam.x)); cam.y = Math.max(ly - e, Math.min(e, cam.y)); stage.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`; gears?.camera({ ...flat, x: cam.x, y: cam.y, k: cam.k }); sky.camera(innerWidth / 2, innerHeight / 2, 1 + Math.log2(cam.k) * .05); if (!S.moving) sky.draw(performance.now() / 1000); }
+  function place() { fine(false); const m = 80; cam.k = Math.max(1, Math.min(14, cam.k)); const lx = innerWidth * (1 - cam.k), ly = innerHeight * (1 - cam.k), e = cam.k > 1.001 ? m : 0; cam.x = Math.max(lx - e, Math.min(e, cam.x)); cam.y = Math.max(ly - e, Math.min(e, cam.y)); stage.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`; art()?.camera({ ...flat, x: cam.x, y: cam.y, k: cam.k }); sky.camera(innerWidth / 2, innerHeight / 2, 1 + Math.log2(cam.k) * .05); if (!S.moving) sky.draw(performance.now() / 1000); }
   function zoomAt(x, y, k) { k = Math.max(1, Math.min(14, k)); const f = k / cam.k; cam.x = x - (x - cam.x) * f; cam.y = y - (y - cam.y) * f; cam.k = k; place(); }
 
   async function goYear(y) {
@@ -56,20 +65,20 @@
   }
 
   // ---------- pointer: tap = week card, hold = notes, drag = move, wheel or pinch = zoom ----------
-  const V = $('view'), ptr = new Map(); let hold = null, press = null;
-  const stopHold = () => { if (gears) gears.held = -1; if (hold) { clearTimeout(hold.t); hold.ring?.remove(); clearTimeout(hold.r); hold = null; } };
+  const V = $('view'), ptr = new Map(); let hold = null, press = null; const feel = e => { sky.move(e.clientX, e.clientY); if (R.blooms) flowers?.hand(e.clientX, e.clientY); }, letGo = () => { sky.rest(); flowers?.hand(); }; // the background and the flowers feel the pointer
+  const stopHold = () => { const a = art(); if (a) a.held = -1; if (hold) { clearTimeout(hold.t); hold.ring?.remove(); clearTimeout(hold.r); hold = null; } };
   function startHold(i) {
     stopHold(); const p = R.pos[i]; hold = { i };
-    hold.r = setTimeout(() => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); for (const [k, v] of Object.entries({ class: 'hold', cx: p.x, cy: p.y, r: 6.3, pathLength: 1, transform: `rotate(-90 ${p.x} ${p.y})` })) c.setAttribute(k, v); c.style.animationDuration = S.hold * 1000 - 200 + 'ms'; cal.append(c); if (hold) hold.ring = c; }, 200); if (gears && R.gears) gears.held = i;
+    hold.r = setTimeout(() => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); for (const [k, v] of Object.entries({ class: 'hold', cx: p.x, cy: p.y, r: Math.max(R.theme.ring || 0, 5.4) + .9, pathLength: 1, transform: `rotate(-90 ${p.x} ${p.y})` })) c.setAttribute(k, v); c.style.animationDuration = S.hold * 1000 - 200 + 'ms'; cal.append(c); if (hold) hold.ring = c; }, 200); if (art()) art().held = i;
     hold.t = setTimeout(() => { stopHold(); press = null; document.body.classList.add('held'); openNotes(i); }, S.hold * 1000);
   }
   V.addEventListener('pointerdown', e => {
-    if (view !== 'calendar' || (e.pointerType === 'mouse' && e.button)) return; const g = e.target.closest('.week'); V.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); sky.move(e.clientX, e.clientY); sky.touch(e.clientX, e.clientY); hideToast();
+    if (view !== 'calendar' || (e.pointerType === 'mouse' && e.button)) return; const g = e.target.closest('.week'); V.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); feel(e); sky.touch(e.clientX, e.clientY); hideToast();
     if (ptr.size === 1) { press = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, t: performance.now(), i: g ? +g.dataset.week : -1, moved: false, card: !$('card').hidden }; closeCard(); if (g) startHold(press.i); }
     else { stopHold(); press = null; const [a, b] = [...ptr.values()]; V.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: cam.k, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; }
   });
   V.addEventListener('pointermove', e => {
-    if (view !== 'calendar') return; sky.move(e.clientX, e.clientY);
+    if (view !== 'calendar') return; feel(e);
     if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size > 1 && V.pinch) { const [a, b] = [...ptr.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; cam.x += m[0] - V.pinch.m[0]; cam.y += m[1] - V.pinch.m[1]; V.pinch.m = m; return zoomAt(m[0], m[1], V.pinch.k * Math.hypot(a[0] - b[0], a[1] - b[1]) / V.pinch.d); }
     if (press) { const dx = e.clientX - press.x, dy = e.clientY - press.y; if (!press.moved && Math.hypot(dx, dy) > (e.pointerType === 'mouse' ? 8 : 14)) { press.moved = true; stopHold(); } if (press.moved) { cam.x = press.cx + dx; cam.y = press.cy + dy; place(); } }
@@ -77,7 +86,7 @@
   const up = e => { sky.lift?.(); const p = press; ptr.delete(e.pointerId); if (ptr.size < 2) V.pinch = null; if (!p || ptr.size) return; press = null; stopHold(); if (e.type === 'pointercancel' || p.moved) return; const held = performance.now() - p.t; if (p.i >= 0) held < Math.min(450, S.hold * 700) ? openCard(p.i) : toast(`Keep holding for ${S.hold} second${S.hold === 1 ? '' : 's'} to open the notes`); };
   // the finger that opened the notes must not press anything in them when it lifts
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => document.body.classList.remove('held'), 350), true); addEventListener('pointerdown', () => document.body.classList.remove('held'), true);
-  V.addEventListener('pointerup', up); V.addEventListener('pointercancel', up); V.addEventListener('pointerleave', () => sky.rest()); V.addEventListener('contextmenu', e => e.preventDefault());
+  V.addEventListener('pointerup', up); V.addEventListener('pointercancel', up); V.addEventListener('pointerleave', letGo); V.addEventListener('contextmenu', e => e.preventDefault());
   V.addEventListener('wheel', e => { e.preventDefault(); if (view === 'calendar') { closeCard(); zoomAt(e.clientX, e.clientY, cam.k * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016))); } }, { passive: false });
   cal.addEventListener('keydown', e => {
     const g = e.target.closest('.week'); if (!g || view !== 'calendar') return; const i = +g.dataset.week, n = R.year.weeks.length, to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
@@ -100,9 +109,9 @@
   // ---------- the flight: the calendar turns left (120 degrees unless changed in Settings) and the camera ends just behind the week ----------
   const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, span = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), out = t => 1 - (1 - t) ** 3, mix = (a, b, t) => a + (b - a) * t;
   function pose(i, t) { // t = 0 calendar, 1 parked beside the notes
-    const f = fit(), P = f.at(R.pos[i]), wide = innerWidth > 820, end = wide ? [$('notes').offsetLeft / 2, innerHeight / 2] : [innerWidth / 2, innerHeight / 2], k1 = Math.min(150, innerWidth * .11 + 30) / (UO.RING * f.s);
+    const f = fit(), P = f.at(R.pos[i]), wide = innerWidth > 820, end = wide ? [$('notes').offsetLeft / 2, innerHeight / 2] : [innerWidth / 2, innerHeight / 2], k1 = Math.min(150, innerWidth * .11 + 30) / (Math.max(R.theme.ring || 0, UO.RING) * f.s), a = art();
     fine(true); const r = ease(span(t, 0, .82)), e = ease(span(t, .12, 1)), k = Math.exp(mix(Math.log(cam.k), Math.log(k1), e)), x = mix(P[0] * cam.k + cam.x, end[0], e), y = mix(P[1] * cam.k + cam.y, end[1], e);
-    stage.style.transform = `translate(${x}px,${y}px) rotateY(${-S.turn * r}deg) scale(${k / FINE}) translate(${-P[0] * FINE}px,${-P[1] * FINE}px)`; if (gears && R.gears) { gears.camera({ x, y, k, px: P[0], py: P[1], turn: S.turn * r }); gears.fade(i, 1 - .7 * span(t, 0, .25)); gears.paint(); } sky.camera(innerWidth / 2, innerHeight / 2, 1 + .35 * e, S.turn / 120 * .48 * r * innerWidth / innerHeight);
+    stage.style.transform = `translate(${x}px,${y}px) rotateY(${-S.turn * r}deg) scale(${k / FINE}) translate(${-P[0] * FINE}px,${-P[1] * FINE}px)`; if (a) { a.camera({ x, y, k, px: P[0], py: P[1], turn: S.turn * r }); a.fade(i, 1 - .7 * span(t, 0, .25)); a.paint(); } sky.camera(innerWidth / 2, innerHeight / 2, 1 + .35 * e, S.turn / 120 * .48 * r * innerWidth / innerHeight);
   }
   function fly(i, dir, ms) {
     const N = $('notes'), show = t => { const p = out(span(t, .7, 1)), q = 1 - p, dx = innerWidth > 820 ? -(N.offsetLeft / 2 + N.offsetWidth / 2) : 0; N.style.opacity = Math.min(1, p * 1.6); N.style.transform = p < 1 ? `perspective(1600px) translateX(${dx * q}px) rotateY(${q * 70}deg) scale(${.15 + .85 * p})` : 'none'; }; // the window grows out of the week
@@ -111,10 +120,10 @@
   }
   async function openNotes(i) {
     if (view !== 'calendar') return; view = 'moving'; week = i; closeCard(); hideToast(); ptr.clear(); hideBar(); fill(i); $('notes').hidden = false; $('notes').inert = true; $('bar').inert = true; V.inert = true;
-    document.body.classList.add('away'); cal.querySelector(`[data-week="${i}"]`).classList.add('focus'); sky.rest(); await fly(i, 1, 2400); view = 'notes'; $('notes').inert = false; if (matchMedia('(hover:hover)').matches) editors[0].focusEnd(); else $('back').focus({ preventScroll: true });
+    document.body.classList.add('away'); cal.querySelector(`[data-week="${i}"]`).classList.add('focus'); letGo(); await fly(i, 1, 2400); view = 'notes'; $('notes').inert = false; if (matchMedia('(hover:hover)').matches) editors[0].focusEnd(); else $('back').focus({ preventScroll: true });
   }
   async function closeNotes() {
-    if (view !== 'notes') return; view = 'moving'; UO_closeMenu(); Store.flush(); $('notes').inert = true; document.body.classList.remove('away'); await fly(week, -1, 1700); $('notes').hidden = true; editors = []; view = 'calendar'; gears?.fade(-1, 1); $('bar').inert = false; V.inert = false; draw(); place(); cal.querySelector(`[data-week="${week}"]`).focus({ preventScroll: true });
+    if (view !== 'notes') return; view = 'moving'; UO_closeMenu(); Store.flush(); $('notes').inert = true; document.body.classList.remove('away'); await fly(week, -1, 1700); $('notes').hidden = true; editors = []; view = 'calendar'; art()?.fade(-1, 1); $('bar').inert = false; V.inert = false; draw(); place(); cal.querySelector(`[data-week="${week}"]`).focus({ preventScroll: true });
   }
 
   // ---------- notes ----------
@@ -147,13 +156,18 @@
 
   // ---------- settings ----------
   function glass() { $('notes').style.setProperty('--a', 1 - S.glass / 100); $('s-clear').textContent = S.glass + '%'; } glass();
-  $('settings').onclick = () => { $('s-title').value = S.title; document.querySelector(`[name=fd][value="${S.firstDay}"]`).checked = true; $('s-move').checked = S.moving; $('s-glass').value = S.glass; glass(); $('s-hold').value = S.hold; $('s-sec').textContent = S.hold + ' s'; $('s-turn').value = S.turn; $('s-deg').textContent = S.turn + '°'; $('s-months').checked = S.months; $('s-legend').checked = S.legend; $('s-ring').checked = S.ring; $('s-lock').checked = S.lock; lockYears(); $('s-where').textContent = Store.app ? 'Notes are saved in this app, one file for each year.' : Store.onDisk ? 'Notes are saved in the notes folder of the app, one file for each year.' : 'Notes are saved on this device, in this browser.'; $('dlg').showModal(); };
+  $('settings').onclick = () => { $('s-title').value = S.title; document.querySelector(`[name=fd][value="${S.firstDay}"]`).checked = true; $('s-move').checked = S.moving; $('s-glass').value = S.glass; glass(); $('s-hold').value = S.hold; $('s-sec').textContent = S.hold + ' s'; $('s-turn').value = S.turn; $('s-deg').textContent = S.turn + '°'; $('s-months').checked = S.months; $('s-legend').checked = S.legend; $('s-ring').checked = S.ring; choices(); warmUp(); $('s-lock').checked = S.lock; lockYears(); $('s-where').textContent = Store.app ? 'Notes are saved in this app, one file for each year.' : Store.onDisk ? 'Notes are saved in the notes folder of the app, one file for each year.' : 'Notes are saved on this device, in this browser.'; $('dlg').showModal(); };
   $('s-get').hidden = Store.onDisk || Store.app; $('s-ways').hidden = !$('s-get').hidden; // downloads: only on the website, where there is no sync
   $('s-pc').onclick = () => toast('Unzip it, then double-click START-HERE. It puts an icon on your Desktop');
   $('s-title').oninput = e => { S.title = e.target.value.trim() || 'UΩ Calendar'; names(); saveSettings(); };
   document.querySelectorAll('[name=fd]').forEach(r => { r.onchange = () => { S.firstDay = +r.value; saveSettings(); draw(); lockSoon(); }; }); 
   $('s-hold').oninput = e => { S.hold = +e.target.value; $('s-sec').textContent = S.hold + ' s'; }; $('s-hold').onchange = saveSettings;
   $('s-turn').oninput = e => { S.turn = +e.target.value; $('s-deg').textContent = S.turn + '°'; }; $('s-turn').onchange = saveSettings; $('s-glass').oninput = e => { S.glass = +e.target.value; glass(); }; $('s-glass').onchange = saveSettings; $('s-try').onclick = () => { $('dlg').close(); openNotes(week); };
+  function choices() { // some themes have several backgrounds or week shapes; only the theme in use shows its own
+    const C = theme().choice, box = $('s-choice'); box.hidden = !C; if (!C) return; const now = UO.chosen(theme(), C.of, S), pool = C.of === 'back' ? UO_backs : UO_blooms; $('s-cname').textContent = `${C.label} of ${theme().name}`;
+    $('s-clist').replaceChildren(...C.list.map(id => { const it = pool.find(b => b.id === id), l = document.createElement('label'), i = document.createElement('input'); l.className = 'pick'; i.type = 'radio'; i.name = 'choice'; i.value = id; i.checked = id === now; i.onchange = () => { S[C.key] = id; saveSettings(); if (C.of === 'back') useTheme(); else draw(); about(); lockSoon(); }; l.append(i, it.name); return l; }));
+    const about = () => { $('s-cabout').textContent = pool.find(b => b.id === UO.chosen(theme(), C.of, S)).about; }; about();
+  }
   for (const k of ['months', 'legend', 'ring']) $('s-' + k).onchange = e => { S[k] = e.target.checked; saveSettings(); draw(); lockSoon(); };
   $('s-move').onchange = e => { S.moving = e.target.checked; saveSettings(); };
   $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); }); $('dlg').addEventListener('close', () => showBar());
@@ -228,7 +242,7 @@
   addEventListener('keydown', e => { if (e.key !== 'Escape' || $('dlg').open || $('sy').open) return; if (!$('card').hidden) { closeCard(); cal.querySelector(`[data-week="${opener}"]`)?.focus({ preventScroll: true }); } else closeNotes(); });
   let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { sky.resize(); closeCard(); draw(); if (view === 'notes') pose(week, 1); else place(); }, 120); });
   await goYear(year); if (!data) toast('The notes file could not be opened. Nothing was changed.');
-  await new Promise(r => setTimeout(r, 30)); tail = UO_tail($('tail')); await useTheme(true); $('sky').dataset.ms = Math.round(performance.now()); showBar(6000);
+  await new Promise(r => setTimeout(r, 30)); tail = UO_tail($('tail')); await useTheme(true); setTimeout(() => { steam ||= UO_steam($('steam')); warmUp(); }, 4000); $('sky').dataset.ms = Math.round(performance.now()); showBar(6000);
   if (links) { sync = UO_sync.start(Store, links, { show: showSync, refresh, held: () => composing || document.body.classList.contains('dragging') || view === 'moving' }); sync.sync(); } lockSoon();
   if (!Store.onDisk && !Store.app && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); // on the website: opens without internet too
 })();

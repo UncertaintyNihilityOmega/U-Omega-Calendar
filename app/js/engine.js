@@ -74,20 +74,44 @@
   const gearUse = (g, metal) => `<path d="${gearPath(g)}" transform="translate(${f(g.x)} ${f(g.y)}) rotate(${f((g.a % (2 * Math.PI / g.z)) * 180 / Math.PI)})" fill="url(#uo-metal${metal})" fill-rule="evenodd" stroke="#1a0f06" stroke-width=".14"/>`;
 
   // ---------- themes ----------
-  // ray: where the marks of days 5 to 7 begin and end. today: the circle around this week. clear: how far month names stay from a week.
+  // bar: the colour around the page. back: which background of UO_backs (none = the starry sky). gears or bloom: what the weeks are. tail: what follows the pointer.
+  // choice: what the user can choose in Settings while this theme is on: a background or a week shape, saved under key; the first is the usual one.
+  // ring: how far days 1 to 4 stand from the middle (4.94 if missing). ray: where the marks of days 5 to 7 begin and end. today: the circle around this week. clear: how far month names stay from a week.
   const THEMES = [{
-    id: 'starry-night', name: 'Starry Night', ray: [6.25, 8], today: [10, 9], clear: 6.44, starSize: 3.9,
+    id: 'starry-night', name: 'Starry Night', bar: '#050b22', tail: 'star', ray: [6.25, 8], today: [10, 9], clear: 6.44, starSize: 3.9,
     odd: '#3f7bf0', even: '#b4dcff', first: '#d3a4ff', firstHalo: '#2a1157', firstGlow: '#9a5cf0', done: '#ffd75e', doneGlow: '#ffb92e',
     disc: ['#16306e', '#081233'], firstDisc: ['#4a2590', '#150a38'], litDisc: ['#fff0b3', '#e79a1c'],
     letter: { fill: '#fff1c4', odd: '#2450cc', even: '#5ea6f5', title: '#2f63dc' }, letterDark: '#050b22',
     star: { edge: '#4a2a0c', gold: '#e8a52a', light: '#ffe28a', core: '#fffdf2' }, text: '#dfeaff',
   }, {
-    id: 'steampunk', name: 'Steampunk', gears: true, ray: [7.7, 8.9], today: [9.9, 9.7], clear: 8, starSize: 3.2,
+    id: 'steampunk', name: 'Steampunk', bar: '#120a05', tail: 'gear', back: 'pinhole', gears: true, ray: [7.7, 8.9], today: [9.9, 9.7], clear: 8, starSize: 3.2,
     odd: '#2ba79c', even: '#b4f2de', first: '#ff9a78', firstHalo: '#1c0904', firstGlow: '#ff8a45', done: '#ffd657', doneGlow: '#ff9d2e', halo: '#140b05',
     disc: ['#2a1a0d', '#120a05'], discA: .28, litA: .5, firstDisc: ['#44545f', '#1a2329'], litDisc: ['#fff0b8', '#d97f1a'],
     letter: { fill: '#ffe9bd', odd: '#8c4f20', even: '#cf9450', title: '#a8652a' }, letterDark: '#140a04', metal: [['#c9a060', '#7a5527', '#3b2611'], ['#f0d08c', '#a87c3c', '#57391a'], ['#e0956a', '#9a5230', '#4a2212']],
     star: { edge: '#2b1607', gold: '#c98a35', light: '#f3cf86', core: '#fffbe9' }, text: '#f7e8cd',
+  }, {
+    id: 'nature', name: 'Nature', bar: '#0b2c1e', tail: 'petal', veil: 'rgba(6,36,23,.06)', back: 'leaves', bloom: 'lotus', ring: 6.05, ray: [7.25, 8.6], today: [9.7, 9.6], clear: 8.8, starSize: 2.1,
+    odd: '#1f8f5c', even: '#a9ecb9', first: '#d9b0ff', firstHalo: '#2a1157', firstGlow: '#9a5cf0', done: '#ffdc3e', doneGlow: '#ff9f1c', halo: '#07301f',
+    disc: ['#1a5437', '#0c3021'], firstDisc: ['#4a2590', '#150a38'], litDisc: ['#fff0b3', '#e79a1c'],
+    letter: { fill: '#fffbe6', odd: '#14613f', even: '#3f9a68', title: '#1a6a46' }, letterDark: '#062417',
+    star: { edge: '#5a2a08', gold: '#f0a524', light: '#fff0a8', core: '#ffffff' }, text: '#fffbe6',
+  }, {
+    id: 'higanbana', name: 'Higanbana', bar: '#08040a', tail: 'lily', veil: 'rgba(0,0,0,.12)', back: 'below', bloom: 'lily', ring: 3.05, ray: [7.7, 8.9], today: [9.9, 9.7], clear: 8.6, starSize: 1.75,
+    choice: { of: 'back', key: 'higanbana', label: 'Background', list: ['below', 'thread', 'torn', 'plates', 'shore'] },
+    odd: '#ff8d80', even: '#ffe0d2', first: '#d9b8ff', firstHalo: '#160824', firstGlow: '#9a5cf0', done: '#ffd75e', doneGlow: '#ffb92e', halo: '#0c0206',
+    disc: ['#2a0a12', '#120408'], firstDisc: ['#3a2050', '#150a28'], litDisc: ['#fff0b3', '#e79a1c'],
+    letter: { fill: '#fff0e8', odd: '#8a1420', even: '#cf4a36', title: '#a51c28' }, letterDark: '#080104',
+    star: { edge: '#2b0a07', gold: '#e8a52a', light: '#ffe28a', core: '#fffdf2' }, text: '#ffe9e0',
+  }, {
+    id: 'mosaic', name: 'Mosaic', bar: '#04080f', tail: 'shard', veil: 'rgba(0,0,0,.12)', back: 'mosaic', bloom: 'crown', ring: 6.05, ray: [7.25, 8.6], today: [9.7, 9.6], clear: 8, starSize: 1.9,
+    choice: { of: 'bloom', key: 'mosaic', label: 'Crystals', list: ['crown', 'opal-tiles', 'ball', 'hyper'] },
+    odd: '#5fb4e6', even: '#dcf6ff', first: '#ff9ee6', firstHalo: '#1c0622', firstGlow: '#e05cd0', done: '#ffd75e', doneGlow: '#ffb02e', halo: '#050912',
+    disc: ['#0c2a3c', '#040a14'], firstDisc: ['#3a2050', '#150a28'], litDisc: ['#fff0b3', '#e79a1c'],
+    letter: { fill: '#fff6df', odd: '#14607e', even: '#2fa9bd', title: '#1d7f9c' }, letterDark: '#03070f',
+    star: { edge: '#1c1206', gold: '#e8a52a', light: '#ffe28a', core: '#fffdf2' }, text: '#e6f6ff',
   }];
+  /** which background ('back') or week shape ('bloom') a theme shows: the user's choice from its list, or its usual one */
+  const chosen = (T, of, S = {}) => T.choice?.of === of && T.choice.list.includes(S[T.choice.key]) ? S[T.choice.key] : T[of];
 
   // ---------- lettering ----------
   function lettering(font, str, cap) { // -> one path per word and the width. Some graphics drivers lose the fill of one very long path
@@ -134,8 +158,8 @@
   }
   const hands = p => { const one = (cls, l, w) => `<path class="hand ${cls}" d="M${-w} .8L${f(-w * .6)} ${-l * .62}Q${f(-w * 2)} ${-l * .74} 0 ${-l}Q${f(w * 2)} ${-l * .74} ${f(w * .6)} ${-l * .62}L${w} .8Z" fill="#fff3d0" stroke="#1c0904" stroke-width=".2" stroke-linejoin="round"/>`; return `<g class="hands" transform="translate(${f(p.x)} ${f(p.y)})">${one('hour', 3, .2)}${one('minute', 4.3, .15)}<circle r=".42" fill="#fff3d0" stroke="#1c0904" stroke-width=".2"/></g>`; };
 
-  const slotShape = (p, slot, [r0, r1]) => { // slots 0-3 are the ring, 4-6 the rays
-    if (slot < 4) return arc(p.x, p.y, RING, 7 + 90 * slot, 83 + 90 * slot);
+  const slotShape = (p, slot, [r0, r1], ring = RING) => { // slots 0-3 are the ring, 4-6 the rays
+    if (slot < 4) { const g = 34.6 / ring; return arc(p.x, p.y, ring, g + 90 * slot, 90 - g + 90 * slot); }
     const out = Math.atan2(p.nx, -p.ny) * 180 / Math.PI, a = out + (slot - 5) * 34;
     return `M${polar(p.x, p.y, r0, a)}L${polar(p.x, p.y, r1, a)}`;
   };
@@ -145,22 +169,22 @@
   };
 
   function week(w, p, T, done, o = {}) {
-    const first = w.index === 0 && !o.legend, isDone = d => !!done[d.date], count = w.days.filter(isDone).length, lit = count >= 4;
+    const first = w.index === 0 && !o.legend, isDone = d => !!done[d.date], count = w.days.filter(isDone).length, lit = count >= 4, ring = T.ring || RING;
     const col = d => isDone(d) ? T.done : first ? T.first : d.month % 2 ? T.even : T.odd; // month 0 = January = odd
     let s = o.legend ? '<g>' : `<g class="week" data-week="${w.index}" data-start="${w.start}"><circle class="touch" cx="${f(p.x)}" cy="${f(p.y)}" r="${first ? 9 : 6.3}" fill="transparent"/>`;
-    if (first) s += `<circle cx="${p.x}" cy="${p.y}" r="10.6" fill="url(#uo-moon)"/>`;
+    if (first && !T.bloom) s += `<circle cx="${p.x}" cy="${p.y}" r="10.6" fill="url(#uo-moon)"/>`;
     if (first && T.gears) s += dial(p, T, o.font);
-    else if (T.gears) s += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${RING}" fill="none" stroke="${T.halo}" stroke-width="1.2" stroke-opacity=".8"/>`;
-    s += `<circle class="hit" cx="${f(p.x)}" cy="${f(p.y)}" r="${RING}" fill="url(#${lit ? 'uo-lit' : first ? 'uo-first' : 'uo-disc'})"/>`;
+    else if (T.gears || T.bloom) s += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${ring}" fill="none" stroke="${T.halo}" stroke-width="${T.bloom ? 1 : 1.2}" stroke-opacity="${T.bloom ? .6 : .8}"/>`;
+    s += `<circle class="hit" cx="${f(p.x)}" cy="${f(p.y)}" r="${ring}" fill="${T.bloom ? 'transparent' : `url(#${lit ? 'uo-lit' : first ? 'uo-first' : 'uo-disc'})`}"/>`;
     const seg = (d, path, cls) => {
       const dn = isDone(d);
       return `<g class="day${cls}" data-date="${d.date}" data-month="${d.month + 1}" fill="none" stroke-linecap="round">` +
-        (dn ? `<path d="${path}" stroke="${T.doneGlow}" stroke-width="1.9" stroke-opacity=".28"/>` : first || T.halo ? `<path d="${path}" stroke="${first ? T.firstHalo : T.halo}" stroke-width="1.25" stroke-opacity=".9"/>` : '') +
+        (dn ? (T.bloom && T.halo ? `<path d="${path}" stroke="${T.halo}" stroke-width="1.5" stroke-opacity=".75"/>` : '') + `<path d="${path}" stroke="${T.doneGlow}" stroke-width="1.9" stroke-opacity=".28"/>` : first || T.halo ? `<path d="${path}" stroke="${first ? T.firstHalo : T.halo}" stroke-width="1.25" stroke-opacity=".9"/>` : '') +
         `<path d="${path}" stroke="${col(d)}" stroke-width="${dn ? .95 : .7}"/></g>`;
     };
-    w.days.forEach(d => { s += seg(d, slotShape(p, d.slot, T.ray), ''); });
+    w.days.forEach(d => { s += seg(d, slotShape(p, d.slot, T.ray, ring), ''); });
     w.extras.forEach((d, i) => { s += seg(d, extraShape(p, i, w.extras.length, T.ray), ' extra'); });
-    if (lit) s += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${RING}" fill="none" stroke="${T.done}" stroke-width=".95"/>`;
+    if (lit) s += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${ring}" fill="none" stroke="${T.done}" stroke-width=".95"/>`;
     return s + star(p.x, p.y, T.starSize, T, lit) + (first && T.gears && o.hands ? hands(p) : '') + '</g>';
   }
 
@@ -195,8 +219,9 @@
     const gears = T.gears ? train(pos) : null, small = gears && gears.at(-1); let s = defs(T);
     if (gears) gears.forEach(g => { const w = Y.weeks[g.week]; g.metal = w ? (w.days[3] || w.days.at(-1)).month % 2 : 2; g.lit = !!w && w.days.filter(d => done[d.date]).length >= 4; });
     if (gears && o.gears !== false) s += `<g class="gears">${gears.map(g => gearUse(g, g.metal)).join('')}</g>`; // the app draws them itself, turning
+    const blooms = T.bloom ? Y.weeks.map((w, i) => { const n = w.days.filter(d => done[d.date]).length; return { week: i, x: pos[i].x, y: pos[i].y, first: i === 0, month: (w.days[3] || w.days.at(-1)).month, done: n / 7, lit: n >= 4 }; }) : null; // blooms.js draws them
     s += '<g class="links" stroke-width=".7" stroke-linecap="round">';
-    if (!gears) Y.weeks.forEach((w, i) => { // each link takes the colour of the month it leaves
+    if (!gears && !T.bloom) Y.weeks.forEach((w, i) => { // each link takes the colour of the month it leaves
       const a = pos[i], ends = [[a, pos[(i + 1) % pos.length]]], mid = i === Math.ceil((pos.length - 1) / 2), c = w.days.at(-1).month % 2 ? T.even : T.odd;
       if (mid) ends.splice(0, 1, [a, pos[0]], [pos[0], pos[i + 1]]); // the chain crosses the centre here
       ends.forEach(([p, q]) => { const dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy), t = 5.95 / l; s += `<path d="M${f(p.x + dx * t)} ${f(p.y + dy * t)}L${f(q.x - dx * t)} ${f(q.y - dy * t)}" stroke="${c}"/>`; });
@@ -211,14 +236,15 @@
       s += word(font, String(year), 280, 27, 11.5, 'end', { cls: 'year', fill: T.done, stroke: L.title, dark: T.letterDark, border: 1 });
     }
     if (o.legend !== false) s += legend(T, font, P);
-    return { svg: s, year: Y, pos, labels, gears, theme: T, view: P ? [0, 0, 132, o.legend === false ? 280 : 312] : o.title !== null ? [0, 0, W, H] : o.legend === false ? [6, 40, 285, 130] : [6, 27, 285, 172] };
+    return { svg: s, year: Y, pos, labels, gears, blooms, theme: T, view: P ? [0, 0, 132, o.legend === false ? 280 : 312] : o.title !== null ? [0, 0, W, H] : o.legend === false ? [6, 40, 285, 130] : [6, 27, 285, 172] };
   }
 
   function legend(T, font, portrait) {
-    let s = '<g class="legend">'; const o = { fill: T.text, stroke: T.letterDark, dark: T.letterDark, border: .2 };
+    let s = '<g class="legend">'; const o = { fill: T.text, stroke: T.letterDark, dark: T.letterDark, border: T.bloom ? .42 : .2 };
     ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Days 5, 6, 7'].forEach((name, k) => {
       const p = { x: (portrait ? 20 : 25) + (portrait ? 23 : 22) * k, y: portrait ? 283 : 182, nx: 0, ny: -1 }, n = k < 4 ? k + 1 : 7, days = [], done = {};
       for (let i = 0; i < 7; i++) { days.push({ slot: i, date: 'x' + i, month: 1 }); if (i < n) done['x' + i] = 1; }
+      if (T.bloom) s += `<circle cx="${p.x}" cy="${p.y}" r="${T.ring || RING}" fill="${T.disc[1]}" fill-opacity=".72"/>`;
       if (T.gears) s += gearUse({ ...p, z: TEETH, r: 6.41, a: 0 }, 1);
       s += week({ index: k, start: '', days, extras: [] }, p, T, done, { legend: true }) + word(font, name, p.x, p.y + 11.6, 2.7, 'middle', o);
     });
@@ -234,5 +260,5 @@
   }
 
   const FIRST = 2027, yearNow = () => Math.max(FIRST, new Date().getFullYear()); // the calendar begins in 2027
-  G.UO = { train, toothHalf, tip, root, FIRST, yearNow, noteKey, assignNotes, MONTHS, THEMES, W, H, RING, buildYear, layout, render, lettering, word };
+  G.UO = { chosen, train, toothHalf, tip, root, FIRST, yearNow, noteKey, assignNotes, MONTHS, THEMES, W, H, RING, buildYear, layout, render, lettering, word };
 })(typeof window !== 'undefined' ? window : globalThis);

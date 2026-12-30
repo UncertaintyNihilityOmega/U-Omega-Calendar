@@ -5,7 +5,7 @@
   'use strict';
   const HEAD = `#extension GL_OES_standard_derivatives : enable
 precision highp float;
-uniform vec2 R;uniform float T;uniform sampler2D K;uniform sampler2D HG;uniform sampler2D HN;uniform vec3 C;uniform float Q;uniform vec4 M;uniform vec4 W[4];uniform vec4 B;uniform float A;uniform float Y;uniform vec2 D;
+uniform vec2 R;uniform float T;uniform sampler2D K;uniform sampler2D KL;uniform sampler2D HG;uniform sampler2D HN;uniform vec3 C;uniform float Q;uniform vec4 M;uniform vec4 W[4];uniform vec4 B;uniform float A;uniform float Y;uniform vec2 D;
 #define PI 3.14159265
 float px;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -20,7 +20,9 @@ float cog(vec2 p,float r,float z,float a){float l=length(p),w=2.*PI/z,m=r/z,t=ab
 vec2 knob(vec2 d,float r){float l=length(d);return vec2(1.-smoothstep(r-px,r+px,l),.45+.75*dot(d/r,vec2(-.55,.8)));}   // a rivet: where it is, and its light
 vec4 pic(vec2 p){vec2 t=(p-B.xy)/B.zw;return texture2D(K,1.-abs(1.-mod(t,2.)));}
 vec3 hot(float h){return vec3(1.35*h,1.05*h*h,.75*h*h*h*h);}
-`, HAND = `
+`, NS = HEAD.match(/float ns\(vec2 p\)\{.*\}\n/)[0], // the same noise, looked up in a small picture instead of computed: the graphics driver prepares such a shader several times faster
+    LOOK = 'uniform sampler2D NZ;float ns(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 h=texture2DLodEXT(NZ,(i+.5)/256.,0.);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}\n',
+    NOISE = `precision highp float;float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float w(vec2 i){return h1(mod(i+128.,256.)-128.);}void main(){vec2 i=floor(gl_FragCoord.xy);gl_FragColor=vec4(w(i),w(i+vec2(1,0)),w(i+vec2(0,1)),w(i+1.));}`, HAND = `
 vec4 hand(vec2 s){vec4 g=texture2D(HG,s/vec2(A,1.)+.5);return vec4(g.xy,(g.zw-.502)*2.);}    // heat, trace, wind
 vec3 wave(vec2 s){return (texture2D(HN,s/vec2(A,1.)+.5).xyz-.502)*2.;}                       // slope and height of the water
 vec2 toS(vec2 p){return (p-vec2(Q,0.)-C.xy)*C.z+C.xy;}
@@ -33,21 +35,31 @@ void main(){vec2 s=(gl_FragCoord.xy-.5*R)/R.y,p=(s-C.xy)/C.z+C.xy+vec2(Q,0.);px=
 
   function create(canvas, o = {}) {
     const gl = canvas.getContext('webgl', { antialias: false, alpha: false }); if (!gl || !gl.getExtension('OES_standard_derivatives')) return null;
-    const box = () => [canvas.width, canvas.height]; let cur = null, wanted = -1, tick = 0, w = 1, h = 1, gw = 0, gh = 0, heat, trace, wx, wy, z, v, tg, tn, bg, bn, energy = 0, left = 0;
+    const box = () => [canvas.width, canvas.height]; let cur = null, wanted = -1, tick = 0, w = 1, h = 1, gw = 0, gh = 0, heat, trace, wx, wy, z, v, tg, tn, tz = null, lod, bg, bn, energy = 0, left = 0;
     let cam = [0, 0, 1], pan = 0, last = 0, goal = null, prev = null, power = 0, want = 0, idle = 0, down = 0, stir = 0, dial = null; const soft = [0, 0], rings = Array.from({ length: 4 }, () => [0, 0, 9, 0]); let at = 0;
     const spot = (x, y) => [(x - w / 2) / h, (h / 2 - y) / h];
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; }, par = gl.getExtension('KHR_parallel_shader_compile');
     const prog = f => { const p = gl.createProgram(), fs = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, fs); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); p.fs = fs; return p; };
     const good = p => { if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(p.fs) || gl.getProgramInfoLog(p)); p.u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); p.u[n] = gl.getUniformLocation(p, n); } };
     const texture = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b)); return t; };
-    function setup() { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); tg = texture(); tn = texture(); gl.getExtension('OES_standard_derivatives'); }
-    setup(); canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { setup(); const n = wanted; cur = null; wanted = -1; X.set(n); });
+    function setup() { lod = gl.getExtension('EXT_shader_texture_lod'); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); tg = texture(); tn = texture(); gl.getExtension('OES_standard_derivatives');
+      if (lod) { const n = prog(NOISE), f = gl.createFramebuffer(); tz = texture(); for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, q); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tz, 0); gl.viewport(0, 0, 256, 256); gl.useProgram(n); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteProgram(n); } }
+    const head = () => lod ? '#extension GL_EXT_shader_texture_lod : enable\n' + HEAD.replace(NS, LOOK) : HEAD;
+    setup(); canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { setup(); const n = wanted; cur = null; wanted = -1; leaf.clear(); made.clear(); X.set(n); });
 
+    const leaf = new Map(); // finished pictures a background brings along (back.image), as KL
+    async function image(src) { if (!src || leaf.has(src)) return; const i = new Image(); i.src = src; await i.decode(); const t = texture(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); leaf.set(src, t); }
+    const made = new Map(); // the graphics driver needs seconds to translate a new background, but only once: what is made stays
+    function programs(back) {
+      let m = made.get(back.id); if (m) return m; m = { paint: prog(head() + (back.paint || 'vec4 paint(vec2 p){return vec4(0.);}') + PAINT), live: prog(HEAD + HAND + back.live + LIVE) }; const both = [m.paint, m.live]; made.set(back.id, m);
+      m.ready = (async () => { if (par && !o.now) { const t0 = Date.now(); while (Date.now() - t0 < 25000 && !both.every(p => gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR))) await new Promise(r => setTimeout(r, 30)); } both.forEach(good); await image(back.image); })(); m.ready.catch(() => { made.delete(back.id); if (cur?.back !== back) wanted = -1; }); return m;
+    }
     function common(p, size, B) { const u = p.u; gl.useProgram(p); gl.uniform2f(u.R || null, ...size); gl.uniform4f(u.B || null, ...B); gl.uniform1f(u.A || null, w / h); }
+    const noise = p => { if (!lod) return; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tz); gl.uniform1i(p.u.NZ || null, 5); gl.activeTexture(gl.TEXTURE0); };
     function paint() { // the still picture, wide enough for the turn of the calendar
       const a = w / h, m = .16, B = [-a / 2 - m, -.5 - m, a * 1.48 + 2 * m, 1 + 2 * m], max = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), H = Math.min(canvas.height * B[3], max * B[3] / B[2]) | 0, W = H * B[2] / B[3] | 0; if (cur.tex) gl.deleteTexture(cur.tex);
       cur.tex = texture(); cur.B = B; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cur.tex, 0);
-      gl.viewport(0, 0, W, H); common(cur.paint, [W, H], B); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
+      gl.viewport(0, 0, W, H); common(cur.paint, [W, H], B); noise(cur.paint); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
     }
     function grid() {
       const a = w / h; gh = a > 1 ? 90 : 150; gw = Math.max(8, Math.round(gh * a)); const n = gw * gh; [heat, trace, wx, wy, z, v] = Array.from({ length: 6 }, () => new Float32Array(n)); bg = new Uint8Array(n * 4); bn = new Uint8Array(n * 4); bg2 = new Float32Array(n); energy = 0; prev = null; upload();
@@ -81,14 +93,15 @@ void main(){vec2 s=(gl_FragCoord.xy-.5*R)/R.y,p=(s-C.xy)/C.z+C.xy+vec2(Q,0.);px=
 
     const X = {
       get n() { return wanted; },
+      get shown() { return cur?.back.id; }, // the background on the screen now
+      /** gets background n ready without showing it, so that changing to it is quick */
+      warm(n) { const b = UO_backs[n]; return b ? programs(b).ready : Promise.resolve(); },
       /** prepares background n while the old one keeps moving, then changes over */
       async set(n) {
         n = clamp(n | 0, 0, UO_backs.length - 1); if (n === wanted) return X.ready; wanted = n; const my = ++tick, back = UO_backs[n];
         return X.ready = (async () => {
-          if (cur && !o.now) { await new Promise(r => setTimeout(r, 140)); if (my !== tick) return; } // someone clicking on quickly needs only the last one
-          const next = { back, paint: prog(HEAD + (back.paint || 'vec4 paint(vec2 p){return vec4(0.);}') + PAINT), live: prog(HEAD + HAND + back.live + LIVE) }, both = [next.paint, next.live];
-          if (par && !o.now) { const t0 = Date.now(); while (Date.now() - t0 < 25000 && !both.every(p => gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR))) await new Promise(r => setTimeout(r, 30)); }
-          if (my !== tick) { both.forEach(p => gl.deleteProgram(p)); return; } both.forEach(good); if (cur) { gl.deleteProgram(cur.paint); gl.deleteProgram(cur.live); gl.deleteTexture(cur.tex); } cur = next; if (gw) { [heat, trace, wx, wy, z, v].forEach(a => a.fill(0)); energy = 0; upload(); paint(); X.draw(last); }
+          if (cur && !o.now && !made.has(back.id)) { await new Promise(r => setTimeout(r, 140)); if (my !== tick) return; } // someone clicking on quickly needs only the last one
+          const m = programs(back); await m.ready; if (my !== tick) return; if (cur) gl.deleteTexture(cur.tex); cur = { back, paint: m.paint, live: m.live }; if (gw) { [heat, trace, wx, wy, z, v].forEach(a => a.fill(0)); energy = 0; upload(); paint(); X.draw(last); }
         })();
       },
       ready: Promise.resolve(),
@@ -105,7 +118,7 @@ void main(){vec2 s=(gl_FragCoord.xy-.5*R)/R.y,p=(s-C.xy)/C.z+C.xy+vec2(Q,0.);px=
         // the hands of the Clock Tower: the real time, or towards the pointer
         const now = new Date(), mi = now.getMinutes() / 60 + now.getSeconds() / 3600, to = [Math.PI / 2 - mi * 2 * Math.PI, Math.PI / 2 - (now.getHours() % 12 + mi) / 12 * 2 * Math.PI], pa = Math.atan2(soft[1], soft[0]); if (!dial) dial = [...to]; if (power > .3) { to[0] = pa; to[1] = pa + 2.1; } to.forEach((g, i) => { let d = (g - dial[i]) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; dial[i] += d * (1 - Math.exp(-dt / (.35 + i * .35))); });
         gl.viewport(0, 0, ...box()); common(cur.live, box(), cur.B); const u = cur.live.u; gl.uniform1f(u.T || null, t % 7200); gl.uniform3f(u.C || null, ...cam); gl.uniform1f(u.Q || null, pan); gl.uniform4f(u.M || null, ...soft, power, down); gl.uniform4fv(u.W || null, rings.flat()); gl.uniform1f(u.Y || null, stir); gl.uniform2f(u.D || null, ...dial);
-        [[cur.tex, 'K'], [tg, 'HG'], [tn, 'HN']].forEach(([x, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(u[n] || null, i); }); gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        [[cur.tex, 'K'], [tg, 'HG'], [tn, 'HN'], [leaf.get(cur.back.image) || cur.tex, 'KL']].forEach(([x, n], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(u[n] || null, i); }); gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
       lose() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     };

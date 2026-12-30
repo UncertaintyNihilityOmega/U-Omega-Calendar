@@ -1,6 +1,6 @@
 # ROADMAP: build queue and current state
 ## Now
-- Next: item 17, the Nature theme.
+- Next: the user looks at Nature, Higanbana and Mosaic on the real phone, after the app has updated itself.
 - USER: look at the lock screen after midnight (under For the user). Then item 8 is finished.
 - Google Drive sync and home Wi-Fi sync both work between the real PC and phone.
 ## Rules
@@ -10,7 +10,9 @@
 8. **Android app, on a real phone**: works on a TECNO KM8n with Android 15, with the lock screen in the middle and the marked days on it. Done when the lock screen has moved to the next day by itself, and the old picture has come back after turning it off.
 11. **Editor extras**: select across several blocks. Done when it works with mouse and touch.
 12. **Backup of website notes**: save all notes to a file and load them again, because clearing the browser deletes them. Done when a browser can move its notes to the PC or the Android app.
-17. **Nature theme**: huge leaves as the background, with its own touch effect.
+17. **Nature theme**: lotus flowers over watercolour leaves. Built and tested on the PC. Done when the user likes it and it runs on the real phone.
+19. **Higanbana theme**: built with five backgrounds and tested on the PC. Done when it runs well on the real phone.
+20. **Mosaic theme**: built with four crystals and tested on the PC. Done when it runs well on the real phone.
 ## Done
 - 1 Understand the original: ring, ray and curve sizes measured from its PDF (2026-12-30).
 - 2 Edited PDF, 20 fonts, launcher with icon, preview page (2026-12-30).

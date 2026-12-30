@@ -34,8 +34,8 @@ vec4 plate(vec2 p,vec2 s,float g,vec3 a,vec3 b,float gap,float up){vec2 d;vec3 x
  vec3 c=mix(a,b,id)*(.18+.95*pow(max(0.,sh),2.2))*(.68+.6*n);vec2 gr=vec2(dFdx(m),dFdy(m));gr/=length(gr)+1e-5;c+=b*1.5*dot(-gr,vec2(-.55,.8))*(1.-smoothstep(0.,.06,m))*.40;return vec4(c*(1.+.25*up),smoothstep(-w,w,m));}
 float turnY(){return T*.05+Y*.35;}
 `;
-window.UO_backs = [
-{ name: 'Pinhole Planetarium', heat: 2.8, blow: .1, size: .10, // light behind the plates shines through the pierced map; the wheels pass in front of it
+(window.UO_backs ||= []).push(
+{ id: 'pinhole', name: 'Pinhole Planetarium', heat: 2.8, blow: .1, size: .10, // light behind the plates shines through the pierced map; the wheels pass in front of it
   paint: MAP + WALL + 'vec4 paint(vec2 p){return vec4(wall(p),map(p).a);}',
   live: LIB + `
 const float GLASS=.68;                                                               // how solid a closed plate is: 1 hides everything behind it
@@ -46,5 +46,5 @@ vec3 live(vec2 p,vec2 s){float g=8.;vec2 d;vec3 x=hx(p,g,d);float up=lift(x.xy),
  back+=vec3(1.,.84,.52)*t.b*(1.-w.a)*(1.-w2.a)*pow(.5+.5*sin(T*1.1+t.g*60.+dot(M.xy,vec2(9.,7.))),8.)*(.25+.75*up);float k=pic(p).a,shut=f.a;vec3 c=mix(back,f.rgb,f.a*GLASS);c=mix(c,col*li*(.85+1.3*h)+.012,k*shut);c+=GOLD*k*(1.-shut)*.35+col*gl*li*(.022+.060*h)*shut;
  float m=x.z-mix(.016,.56,up);c+=col*(1.-smoothstep(0.,.05,abs(m)))*smoothstep(.03,.25,up)*(1.-smoothstep(.85,1.,up))*.55;                                  // the light catches the edge of an opening plate
  float ra=0.;for(int i=1;i<5;i++)ra+=pic(p*(1.-.026*float(i))).a*(1.1-.2*float(i));return c+col*ra*li*(.012+.04*h)*shut;}` },
-];
+);
 })();

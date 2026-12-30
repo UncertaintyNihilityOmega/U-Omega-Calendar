@@ -62,3 +62,16 @@
 ### Part 10: Updates
 - The Android app can update itself. Turn on "Update by itself" in its Settings and allow it once. A new version installs when you leave the app, and your notes stay.
 - The bars at the top and bottom of the phone take the colour of the theme.
+### Part 11: Nature
+- A third theme, Nature. The weeks are lotus flowers on their pads, seen from above, in front of big watercolour leaves.
+- Your hand wets the paper: green paint runs out, hidden leaves come up, and it dries again. The leaves move in the wind and make room for you.
+- Flowers near your hand open a little. Marked days open a flower, and a held week opens wide and sends a wave through all the others.
+- Petals and small leaves follow the mouse. The lock screen has the flowers and leaves too.
+### Part 12: Higanbana and Mosaic
+- A fourth theme, Higanbana: red spider lilies from above in a dark world of the dead. They sway, open near your hand, and a held one unfurls.
+- Five backgrounds for it: The Field Below, The Stitched Field, Torn Like Glass, The Shattered River and The Other Shore. Each one answers your hand in its own way.
+- A fifth theme, Mosaic: shards of coloured glass in golden lines, with a crystal for every week. Each month has its own colour.
+- Four crystals for it: Crown of Four, Opal Mosaic, Diamond Sun and Hyper Opal.
+- While one of these themes is on, Settings has a new choice for its background or crystals. The lock screen follows it.
+- Red petals and embers, or splinters of glass, follow the mouse.
+- Themes load faster: a picture of the new background shows at once, and the app gets the other themes ready in the background, so changing to them is quick.
