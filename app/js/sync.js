@@ -36,7 +36,7 @@
   }
   function joinWeek(o, a, b) {
     const x = o?.blocks, p = a?.blocks, q = b?.blocks; if (same(p, q)) return a && b ? (a.updated > b.updated ? a : b) : a; if (same(p, x)) return b; if (same(q, x)) return a; if (!p) return b; if (!q) return a;
-    const newer = b.updated > a.updated ? 'b' : 'a'; return { updated: newer === 'b' ? b.updated : a.updated, blocks: joinBlocks(x || [], p, q, newer) };
+    const newer = b.updated > a.updated ? 'b' : 'a', blocks = joinBlocks(x || [], p, q, newer); return blocks.length ? { updated: newer === 'b' ? b.updated : a.updated, blocks } : undefined; // each side deleted what the other had left: the week is gone
   }
   function joinMap(o, a, b, item, least) {
     const n = Object.keys(o).length, accident = m => { const gone = Object.keys(o).filter(k => !(k in m)).length; return gone >= least && gone * 2 >= n; }, la = accident(a), lb = accident(b), out = {};

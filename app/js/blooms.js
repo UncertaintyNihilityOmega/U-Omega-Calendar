@@ -5,6 +5,7 @@
 // A bloom: { id, name, size, kinds, kind(g), tint(g), turns, layers: [{ sway, open: [shut, wide], twist, spin, lean, gleam, tint }], draw(x, layer, kind) }
 //   size    half the width of the picture in millimetres. Weeks stand 12.8 apart, the ring of days has radius 4.94, the rays go out to about 9.
 //   draw    gets a canvas context with 0 0 in the middle, 1 unit = 1 millimetre, y down. Bottom layer first. Everything must stay inside size.
+//   A week with step: true belongs to the descriptions: it shows its number of days and does not open for the hand.
 //   gleam   a layer that is not seen but shines: red and green say where a facet leans (128 = flat, more red = right, more green = down), blue how strongly it shines.
 (function (G) {
   'use strict';
@@ -56,7 +57,7 @@ void main(){vec4 c=texture2D(K,U,-.7);                                          
       step(t, idle) {
         const dt = Math.min(.1, Math.max(0, t - last)); last = t; if (!dt || !B || !list.length) return; held = X.held >= 0 ? held + dt : 0; const h = list.find(g => g.week === X.held); let far = 0;
         list.forEach((g, i) => {
-          let to = g.done * .35; if (near && hand) to += .5 * Math.exp(-((g.x - hand[0]) ** 2 + (g.y - hand[1]) ** 2) / 160);
+          let to = g.done * .35; if (g.step) { open[i] = to; return; } if (near && hand) to += .5 * Math.exp(-((g.x - hand[0]) ** 2 + (g.y - hand[1]) ** 2) / 160);
           if (h) { const d = Math.hypot(g.x - h.x, g.y - h.y); to = g === h ? 1.15 : to + .75 * Math.exp(-(((d - (held * 62) % 190) / 11) ** 2)); } // a held week opens wide and sends rings through the others
           const q = to - (open[i] || 0); open[i] = (open[i] || 0) + q * (1 - Math.exp(-dt / (g === h ? .5 : q > 0 ? .28 : .9))); far = Math.max(far, Math.abs(q));
         });
@@ -66,8 +67,8 @@ void main(){vec4 c=texture2D(K,U,-.7);                                          
         X.dirty = false; gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (!B || !list.length) return;
         const n = list.length * B.layers.length * 6 * N; if (data.length !== n) data = new Float32Array(n); let i = 0;
         B.layers.forEach((Y, l) => list.forEach((g, j) => { // the bottom layer of all weeks first, so no flower lies wholly over its neighbour
-          const o = open[j] || 0, f = phase(g.week), kind = B.kind ? B.kind(g) : g.first ? 2 : g.month % 2, [ux, uy, uw, uh] = map.at(l, kind), s = B.size * (Y.open ? Y.open[0] + (Y.open[1] - Y.open[0]) * o : 1) * (g.first && B.first || 1), dx = hand ? hand[0] - g.x : 0, dy = hand ? hand[1] - g.y : 0, dd = Math.hypot(dx, dy) || 1, pull = hand && near ? Math.exp(-dd * dd / 500) : 0;
-          const an = (B.turns === false ? 0 : f) + (Y.sway || 0) * Math.sin(time * .55 + f * 3) + (Y.twist || 0) * o + (Y.spin || 0) * time, c = Math.cos(an) * s, d = Math.sin(an) * s, lean = (Y.lean || 0) * pull, gx = g.x + dx / dd * lean, gy = g.y + dy / dd * lean, tint = Y.tint === false || !B.tint ? WHITE : B.tint(g), li = g.week === focus || focus < 0 ? 1 : dim;
+          const o = open[j] || 0, f = g.step ? 0 : phase(g.week), kind = B.kind ? B.kind(g) : g.first ? 2 : g.month % 2, [ux, uy, uw, uh] = map.at(l, kind), s = B.size * (Y.open ? Y.open[0] + (Y.open[1] - Y.open[0]) * o : 1) * (g.first && B.first || 1), dx = hand ? hand[0] - g.x : 0, dy = hand ? hand[1] - g.y : 0, dd = Math.hypot(dx, dy) || 1, pull = hand && near ? Math.exp(-dd * dd / 500) : 0;
+          const an = (B.turns === false ? 0 : f) + (Y.sway || 0) * Math.sin(time * .55 + f * 3) + (Y.twist || 0) * o + (Y.spin || 0) * time, c = Math.cos(an) * s, d = Math.sin(an) * s, lean = (Y.lean || 0) * pull, gx = g.x + dx / dd * lean, gy = g.y + dy / dd * lean, tint = Y.tint === false || !B.tint ? WHITE : B.tint(g), li = g.week === focus || focus < 0 ? 1 : g.step ? Math.max(0, (dim - .3) / .7) : dim;
           const la = time * .35 + f * .5, lx = Math.cos(la) * (1 - pull) + dx / dd * pull, ly = Math.sin(la) * (1 - pull) + dy / dd * pull;
           for (let v = 0; v < 12; v += 2) { const kx = KS[v], ky = KS[v + 1]; data[i++] = gx + kx * c - ky * d; data[i++] = gy + kx * d + ky * c; data[i++] = ux + (kx + 1) / 2 * uw; data[i++] = uy + (ky + 1) / 2 * uh; data[i++] = li; data[i++] = g.lit ? 1 : 0; data[i++] = Y.gleam ? 1 : 0; data[i++] = an; data[i++] = tint[0]; data[i++] = tint[1]; data[i++] = tint[2]; data[i++] = lx; data[i++] = ly; }
         }));

@@ -75,3 +75,6 @@
 - While one of these themes is on, Settings has a new choice for its background or crystals. The lock screen follows it.
 - Red petals and embers, or splinters of glass, follow the mouse.
 - Themes load faster: a picture of the new background shows at once, and the app gets the other themes ready in the background, so changing to them is quick.
+### Part 13: Descriptions with real flowers
+- In Nature, Higanbana and Mosaic, the descriptions at the bottom show the real lotus, spider lily or crystal. You see how it opens with every marked day and turns golden at day 4.
+- Sync: a week whose lines were all deleted, each on a different device, now disappears instead of staying empty.

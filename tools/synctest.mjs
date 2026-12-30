@@ -22,6 +22,7 @@ function device(drive, code = plain) {
   ok(html(join(base, ed(b => { b[0].html = 'ONE'; }), ed(b => b.reverse()))) === 'three,two,ONE', 'moved there, changed here');
   ok(!join(base, base, ed((b, v) => { delete v.weeks[K]; })).weeks[K], 'a week emptied on one side'); ok(html(join(base, ed(b => { b[0].html = 'ONE'; }), ed((b, v) => { delete v.weeks[K]; }))).includes('ONE'), 'emptied there, changed here: kept');
   const days = join(base, ed((b, v) => { v.done['2027-01-02'] = 1; }), ed((b, v) => { delete v.done['2027-01-01']; })).done; ok(Object.keys(days).join() === '2027-01-02', 'days marked and unmarked');
+  { const o = Y({ [K]: W([P('a', 'one'), P('b', 'two')]) }), l = Y({ [K]: W([P('b', 'two')], '2') }), r = Y({ [K]: W([P('a', 'one')], '3') }); ok(!(K in join(o, l, r).weeks) && !(K in join(o, r, l).weeks), 'each side deletes the other line: the week is gone, not empty'); }
   const many = Y(Object.fromEntries([1, 2, 3, 4, 5, 6].map(i => [`2027-0${i}-06`, W([P('x' + i, 'n' + i)])]))); ok(Object.keys(join(many, many, Y()).weeks).length === 6 && Object.keys(join(many, Y(), many).weeks).length === 6, 'everything gone at once is an accident');
 }
 { // ---------- accidents ----------

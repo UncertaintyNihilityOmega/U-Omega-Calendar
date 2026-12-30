@@ -220,6 +220,7 @@
     if (gears) gears.forEach(g => { const w = Y.weeks[g.week]; g.metal = w ? (w.days[3] || w.days.at(-1)).month % 2 : 2; g.lit = !!w && w.days.filter(d => done[d.date]).length >= 4; });
     if (gears && o.gears !== false) s += `<g class="gears">${gears.map(g => gearUse(g, g.metal)).join('')}</g>`; // the app draws them itself, turning
     const blooms = T.bloom ? Y.weeks.map((w, i) => { const n = w.days.filter(d => done[d.date]).length; return { week: i, x: pos[i].x, y: pos[i].y, first: i === 0, month: (w.days[3] || w.days.at(-1)).month, done: n / 7, lit: n >= 4 }; }) : null; // blooms.js draws them
+    if (blooms && o.legend !== false) STEPS.forEach((n, k) => { const { x, y } = stepAt(k, P); blooms.push({ week: 'step' + k, step: true, x, y, first: false, month: 1, done: n / 7, lit: n >= 4 }); }); // the descriptions show the same flower with more and more days
     s += '<g class="links" stroke-width=".7" stroke-linecap="round">';
     if (!gears && !T.bloom) Y.weeks.forEach((w, i) => { // each link takes the colour of the month it leaves
       const a = pos[i], ends = [[a, pos[(i + 1) % pos.length]]], mid = i === Math.ceil((pos.length - 1) / 2), c = w.days.at(-1).month % 2 ? T.even : T.odd;
@@ -239,14 +240,14 @@
     return { svg: s, year: Y, pos, labels, gears, blooms, theme: T, view: P ? [0, 0, 132, o.legend === false ? 280 : 312] : o.title !== null ? [0, 0, W, H] : o.legend === false ? [6, 40, 285, 130] : [6, 27, 285, 172] };
   }
 
+  const STEPS = [1, 2, 3, 4, 7], stepAt = (k, portrait) => ({ x: (portrait ? 20 : 25) + (portrait ? 23 : 22) * k, y: portrait ? 283 : 182, nx: 0, ny: -1 }); // the five weeks of the descriptions: how many days are marked, and where they stand
   function legend(T, font, portrait) {
     let s = '<g class="legend">'; const o = { fill: T.text, stroke: T.letterDark, dark: T.letterDark, border: T.bloom ? .42 : .2 };
     ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Days 5, 6, 7'].forEach((name, k) => {
-      const p = { x: (portrait ? 20 : 25) + (portrait ? 23 : 22) * k, y: portrait ? 283 : 182, nx: 0, ny: -1 }, n = k < 4 ? k + 1 : 7, days = [], done = {};
+      const p = stepAt(k, portrait), n = STEPS[k], days = [], done = {};
       for (let i = 0; i < 7; i++) { days.push({ slot: i, date: 'x' + i, month: 1 }); if (i < n) done['x' + i] = 1; }
-      if (T.bloom) s += `<circle cx="${p.x}" cy="${p.y}" r="${T.ring || RING}" fill="${T.disc[1]}" fill-opacity=".72"/>`;
       if (T.gears) s += gearUse({ ...p, z: TEETH, r: 6.41, a: 0 }, 1);
-      s += week({ index: k, start: '', days, extras: [] }, p, T, done, { legend: true }) + word(font, name, p.x, p.y + 11.6, 2.7, 'middle', o);
+      s += week({ index: k, start: '', days, extras: [] }, p, T, done, { legend: true }) + word(font, name, p.x, p.y + (T.ring < RING ? 13 : 11.6), 2.7, 'middle', o);
     });
     if (portrait) {
       [['Four days in a week close the ring and light its star.', T.done], ['Days five, six and seven add the rays.', T.text], ['A half-done week stays half done.', T.text]].forEach(([t, c], i) => { s += word(font, t, PX, 301.5 + i * 4.6, 2.5, 'middle', { ...o, fill: c }); });
