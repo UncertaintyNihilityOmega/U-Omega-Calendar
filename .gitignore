@@ -1,0 +1,8 @@
+# private: your notes and settings never go to GitHub
+notes/
+tools/.build/
+# reference pictures made by other people
+Inspiration/*
+!Inspiration/u-omega-calendar.pdf
+*.lnk
+node_modules/

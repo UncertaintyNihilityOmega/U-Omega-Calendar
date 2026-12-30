@@ -1,0 +1,7 @@
+// Paints the sky once and saves it as app/sky.webp.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { spawnSync } from 'node:child_process';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'uosky-')), page = path.join(tmp, 's.html');
+fs.writeFileSync(page, `<body><script src="${pathToFileURL(path.join(ROOT, 'tools/sky-painter.js')).href}"></script><script>const c=document.createElement('canvas');c.width=3000;c.height=1110;UO_sky(c,{still:true,light:-.8}).draw(70);document.body.textContent='SKY:'+c.toDataURL('image/webp',.82).split(',')[1]</script>`);
+const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p => fs.existsSync(p));
+const r = spawnSync(exe, ['--headless=new', `--user-data-dir=${tmp}/p`, '--virtual-time-budget=30000', '--dump-dom', pathToFileURL(page).href], { encoding: 'utf8', maxBuffer: 1e8, timeout: 60000 }), m = r.stdout.match(/SKY:([A-Za-z0-9+/=]+)/); if (!m) throw new Error('sky was not painted');
+fs.writeFileSync(path.join(ROOT, 'app/sky.webp'), Buffer.from(m[1], 'base64')); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); console.log('sky', Math.round(m[1].length * .75 / 1024), 'KB');

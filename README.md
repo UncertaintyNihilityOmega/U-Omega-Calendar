@@ -1,2 +1,98 @@
-# U-Omega-Calendar
-A nice calendar and time management website.
+# UΩ Calendar
+
+A free calendar and planner drawn as an infinity chain of weeks in a starry night. Every week is a ring with a star:
+mark the days you kept, close the ring, and the star lights up. Hold a week and the whole calendar turns around to
+open its notes, with to-dos, lists, headings, toggles and coloured text.
+
+**Open it:** https://uncertaintynihilityomega.github.io/U-Omega-Calendar/
+
+**On a phone:** open the link, then choose "Add to Home screen" in the browser menu. After the first visit it also
+opens without internet.
+
+**On a PC, with your notes as files:** download the repository, install [Node.js](https://nodejs.org) 18 or newer,
+run `node server.mjs --open`.
+
+![The calendar for 2027](docs/calendar.png)
+
+![Notes of a week](docs/notes.png)
+
+> **Written by Claude.** This whole project (the app, the drawing, the fonts, the texts) is written by Claude,
+> Anthropic's AI, from the ideas and decisions of UncertaintyNihilityOmega. Claude can make mistakes. If you find one,
+> I would be happy if you tell me: open an
+> [issue](https://github.com/UncertaintyNihilityOmega/U-Omega-Calendar/issues) and say what is wrong.
+
+## How to use it
+
+| Do this | It does |
+|---|---|
+| Click a week | opens a small window to mark its days |
+| Hold a week for 3 seconds | the calendar turns and opens the notes of that week |
+| Mouse wheel or pinch | zooms, in the calendar and in the notes (with Ctrl) |
+| Move to the top of the screen | brings back the top bar: title, year, theme, settings |
+| Type `/` in the notes | shows every kind of block |
+| Type `#`, `-`, `1.`, `[]`, `>` or `"` and a space | heading, bullet, number, to-do, toggle, quote |
+
+Four days in a week close the ring and light its star. Days five, six and seven add the rays. A half-done week stays
+half done: carry on from the next star.
+
+## Where your notes are
+
+Your notes never leave your device. There is no account and no tracking.
+
+| Opened from | Notes are saved in |
+|---|---|
+| The website | that browser, on that device. Clearing the browser's site data deletes them |
+| `server.mjs` on a PC | `notes/<year>.json`, one file for each year. Git ignores this folder |
+
+## State
+
+| Part | State |
+|---|---|
+| Calendar for any year from 1970 to 2199 | complete |
+| Week notes | complete |
+| Website, installable, works offline | complete |
+| Android app with today's calendar on the lock screen | planned |
+| Notes shared between phone and PC | planned |
+| More themes | planned |
+
+What changed: [CHANGELOG.md](CHANGELOG.md). Build queue: [ROADMAP.md](ROADMAP.md).
+
+## Build
+
+There is nothing to build: the app is plain JavaScript without dependencies. These tools are only for changing it.
+Requirements: Node 22+ and Chrome or Edge; Python 3 with `fonttools` for the font files.
+
+| Command | Does |
+|---|---|
+| `node server.mjs --open` | opens the app and saves notes as files |
+| `node tools/test.mjs` | engine self-test: dates, positions, labels and note filing for every year |
+| `node tools/apptest.mjs` | uses the real app in a hidden browser: mouse, touch, keyboard, files, website, offline |
+| `node tools/render.mjs 2027` | prints the calendar of a year to PDF |
+| `node tools/make-fonts.mjs` | draws the 20 fonts; then `python tools/build_ttf.py` makes the font files |
+| `node tools/make-sky.mjs` | paints the sky picture |
+| `node tools/make-icon.mjs` | draws the icons |
+| `tools/make-launcher.ps1` | makes a Windows shortcut that opens the app |
+
+## Repository
+
+| Path | What |
+|---|---|
+| `app/` | the app: `js/engine.js` (years, positions, drawing), `js/sky.js` (the sky, moving the picture `sky.webp`), `js/editor.js` (notes), `js/store.js` (saving), `js/app.js` (everything you touch) |
+| `server.mjs` | the small local server for the PC |
+| `fonts/` | the 20 fonts drawn for this project, with a [sheet](fonts/font-sheet.pdf) showing them all |
+| `Inspiration/u-omega-calendar.pdf` | the calendar as a page to print |
+| `tools/` | tests and generators |
+| `ORGANIZER.md`, `ROADMAP.md` | how the project is run |
+
+## Thanks
+
+The infinity chain of weeks, with rings that close after four days, comes from the "Zinciri Kırma" (Don't Break the
+Chain) calendar by [Barış Özcan](https://barisozcan.com). This project redraws the idea in its own style and is not
+connected with him.
+
+## Licence
+
+Free to use, copy, change, share and sell, with credit: "UΩ Calendar by UncertaintyNihilityOmega" and a link to this
+repository. Content (pictures, the PDF, texts and fonts) is under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); code (app, server, tools) is under the MIT License.
+Details: [LICENSE](LICENSE).

@@ -1,0 +1,11 @@
+// Website only: keeps a copy of the app so it also opens without internet. Notes are not touched here.
+// Newest version first; the saved copy is used when the network is missing or slower than 3 seconds.
+const CACHE = 'uomega-calendar-2', FILES = ['./', 'index.html', 'css/app.css', 'fonts/looking-glass.ttf', 'js/font.js', 'js/engine.js', 'js/sky.js', 'js/store.js', 'js/editor.js', 'js/app.js', 'sky.webp', 'icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('uomega-calendar-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  const saved = () => caches.match(e.request, { ignoreSearch: true });
+  const fresh = fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); } return r; });
+  e.respondWith(Promise.race([fresh, new Promise(r => setTimeout(r, 3000))]).then(r => r || saved().then(s => s || fresh), () => saved().then(s => s || Response.error())));
+});

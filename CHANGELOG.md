@@ -1,0 +1,28 @@
+# Changelog
+## 0.1v
+### Part 1: Understanding the original
+- Measured the original calendar: 52 weeks on an infinity chain, each a ring of 4 parts plus 3 rays.
+### Part 2: The new look
+- New `u-omega-calendar.pdf`: English months, Starry Night colours, a star in every week, description in English.
+- Weeks start on Sunday. 1 and 2 January sit under the first week, and the last week ends on 31 December.
+- Weeks between two months show both colours. The first week is black.
+- 20 new fonts to choose from.
+- A launcher with its own icon, opening a preview with a font chooser and a moving sky. Any year from 1970 to 2199 can be drawn.
+### Part 3: The app
+- The calendar is now a real app on the PC, in the Looking Glass font.
+- A see-through top bar with your title, the year arrows, and icons for theme and settings. It hides by itself and comes back at the top of the screen.
+- Hold a week for 3 seconds: the calendar turns left, flies to that week and opens its notes.
+- Notes with to-dos, bullet and number lists, headings, toggles, quotes, bold, italic and coloured text.
+- Click a week to mark its days. Four days light its star.
+- Notes are saved by themselves, one file for each year.
+- Zoom in the calendar and in the notes. A star cursor, and a sky that moves and reacts to your touch.
+- Settings: title, first day of the week, month names, descriptions, moving sky.
+- An upright calendar for phone screens.
+- Not yet: the Android app and the lock-screen picture.
+### Part 4: Turning around
+- Opening notes now turns the calendar 120 degrees and ends behind the week. Settings has a slider for the angle and a button to try it.
+- Notes open in a floating window with rounded square corners. The day buttons are gone from it; mark days by clicking a week.
+- The notes window is see-through, and Settings has a slider for how much.
+- The sky reacts to your touch slowly and softly.
+- Settings is a gear icon.
+- A website version that installs on a phone and opens without internet.

@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>UΩ Calendar</title>
+<style>@page{size:297mm 210mm;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#050a1e}
+.page{position:relative;width:297mm;height:210mm;overflow:hidden;break-after:page;break-inside:avoid}.page:last-child{break-after:auto}.page>*{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media screen{.page{width:1684px;height:1191px}}</style></head><body>
+<script src="../fonts/fonts-data.js"></script><script src="../app/js/engine.js"></script><script src="sky-painter.js"></script>
+<script>
+const q = new URLSearchParams(location.search), page = (svg, bg) => { const d = document.createElement('div'); d.className = 'page'; d.innerHTML = `<img src="${bg}"><svg viewBox="0 0 297 210">${svg}</svg>`; document.body.append(d); };
+const paint = (t, light) => { const c = document.createElement('canvas'); c.width = 2376; c.height = 1680; UO_sky(c, { still: true, light }).draw(t); return c.toDataURL('image/jpeg', .9); };
+if (q.get('sheet') === '1') {
+  const T = UO.THEMES[0], L = T.letter, bg = paint(70, .62), w = (F, s, x, y, c, a, m, o) => UO.word(F, s, x, y, c, a, { fill: L.fill, stroke: m % 2 ? L.even : L.odd, dark: T.letterDark, ...o });
+  for (let k = 0; k < UO_FONTS.length; k += 10) {
+    let s = '';
+    UO_FONTS.slice(k, k + 10).forEach((F, i) => {
+      const x = 8 + (i % 2) * 143, y = 7 + (i / 2 | 0) * 39.6;
+      s += `<rect x="${x}" y="${y}" width="138" height="37" rx="2.5" fill="#050b22" fill-opacity=".62" stroke="#3f7bf0" stroke-opacity=".45" stroke-width=".25"/><text x="${x + 4}" y="${y + 5.6}" font-family="Segoe UI,Arial" font-size="3.7" font-weight="700" fill="#ffd75e">${F.id}</text><text x="${x + 11}" y="${y + 5.6}" font-family="Segoe UI,Arial" font-size="3.3" fill="#dfeaff"><tspan font-weight="600">${F.name}</tspan><tspan fill="#a9bfe8">  ${F.note}</tspan></text>`;
+      s += w(F, 'UΩ Calendar', x + 5, y + 18.2, 8, 'start', 0) + w(F, '2027', x + 133, y + 18.2, 8, 'end', 0, { fill: T.done });
+      s += w(F, 'January', x + 5, y + 26.6, 4.4, 'start', 0) + w(F, 'February', x + 48, y + 26.6, 4.4, 'start', 1) + w(F, 'July', x + 96, y + 26.6, 4.4, 'start', 0);
+      s += w(F, 'September', x + 5, y + 34, 4.4, 'start', 0) + w(F, 'October', x + 48, y + 34, 4.4, 'start', 1) + w(F, 'August', x + 96, y + 34, 4.4, 'start', 1);
+    });
+    page(s, bg);
+  }
+} else {
+  const y = +q.get('year'), done = {}; if (q.get('demo') === '1') UO.buildYear(y).weeks.slice(0, 9).forEach((w, i) => [...w.extras, ...w.days].forEach((d, j) => { if ((i * 5 + j * 3) % 7 < 5) done[d.date] = 1; }));
+  page(UO.render(y, { font: UO_FONTS[+q.get('font') - 1], done }).svg, paint(70, .8));
+}
+</script></body></html>
