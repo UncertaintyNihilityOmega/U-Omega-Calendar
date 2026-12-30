@@ -1,6 +1,6 @@
 # ROADMAP: build queue and current state
 ## Now
-- USER: allow the push, then turn on "Update by itself" on the phone (item 18).
+- Next: item 17, the Nature theme.
 - USER: look at the lock screen after midnight (under For the user). Then item 8 is finished.
 - Google Drive sync and home Wi-Fi sync both work between the real PC and phone.
 ## Rules
@@ -11,7 +11,6 @@
 11. **Editor extras**: select across several blocks. Done when it works with mouse and touch.
 12. **Backup of website notes**: save all notes to a file and load them again, because clearing the browser deletes them. Done when a browser can move its notes to the PC or the Android app.
 17. **Nature theme**: huge leaves as the background, with its own touch effect.
-18. **Automatic updates of the Android app**: built, switch and texts tested, but no real update has run yet. Done when the phone has moved to a published version by itself.
 ## Done
 - 1 Understand the original: ring, ray and curve sizes measured from its PDF (2026-12-30).
 - 2 Edited PDF, 20 fonts, launcher with icon, preview page (2026-12-30).
@@ -27,6 +26,7 @@
 - 9 Google Drive sync with the real Google, confirmed by the user; made faster (2026-12-30).
 - 15 Lock screen: centered, year setting, circle switch (2026-12-30).
 - 16 Steampunk theme with the background Pinhole Planetarium, loved by the user, runs on the real phone (2026-12-30).
+- 18 Automatic updates: the real phone moved to a published version by itself (2026-12-30).
 ## For the user
 - **Lock screen**: tomorrow, look whether the mark has moved to the new day without opening the app. It shows only when the lock screen shows the current year.
 - **Signing key**: keep a private copy of `android/signing.jks`, for example on a USB stick.
